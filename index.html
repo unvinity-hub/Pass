@@ -1834,48 +1834,53 @@
             isAnimating = false;
         }
 
-        async function advanceTurnAndWeather(playerWhoJustMoved, skipCount = 0) {
-            clearStunForPlayer(playerWhoJustMoved);
+ async function advanceTurnAndWeather(playerWhoJustMoved, skipCount = 0) {
+    clearStunForPlayer(playerWhoJustMoved);
 
-            if (weatherState.mode === 'normal') {
-                weatherState.normalMoves++;
-                if (weatherState.normalMoves >= 10) triggerWeatherPhase1();
-            } else if (weatherState.mode === 'phase1') {
-                weatherState.phaseMoves++;
-                if (weatherState.phaseMoves >= 2) triggerWeatherPhase2();
-            } else if (weatherState.mode === 'phase2') {
-                weatherState.phaseMoves++;
-                if (weatherState.phaseMoves >= 2) await executeWeatherHazard();
-            }
-
-            currentTurn = currentTurn === 'white' ? 'black' : 'white';
-
-            // Di mode lokal kamera berputar, di mode online kamera tetap menghadap sisi masing-masing
-            if (playType === 'local') {
-                targetCamAngle = currentTurn === 'white' ? 0 : Math.PI;
-                playSfx('rotate');
-            }
-            updatePlayerProfiles();
-
-            if (!gameOver && !playerHasAnyValidMove(currentTurn)) {
-                if (skipCount >= 3) {
-                    gameOver = true;
-                    stopAllBgs();
-                    stopWarningBeepLoop();
-                    weatherBanner.classList.remove('show');
-                    updatePlayerProfiles();
-                    winnerText.innerText = 'Seri! Tidak Ada Langkah';
-                    winnerOverlay.classList.add('show');
-                    return;
-                }
-
-                const skippedName = currentTurn === 'white' ? 'Player 1' : 'Player 2';
-                showBanner(`💫 ${skippedName} Tidak Punya Langkah! Giliran Dilewati`, '#facc15');
-                await new Promise(r => setTimeout(r, 1300));
-                if (weatherState.mode === 'normal') weatherBanner.classList.remove('show');
-                await advanceTurnAndWeather(currentTurn, skipCount + 1);
-            }
+    // HANYA HOST (atau Mode Lokal) yang menghitung dan memicu perubahan cuaca
+    // Guest tidak menghitung sendiri agar tidak terjadi desync
+    if (playType !== 'online' || isHost) {
+        if (weatherState.mode === 'normal') {
+            weatherState.normalMoves++;
+            if (weatherState.normalMoves >= 10) triggerWeatherPhase1();
+        } else if (weatherState.mode === 'phase1') {
+            weatherState.phaseMoves++;
+            if (weatherState.phaseMoves >= 2) triggerWeatherPhase2();
+        } else if (weatherState.mode === 'phase2') {
+            weatherState.phaseMoves++;
+            if (weatherState.phaseMoves >= 2) await executeWeatherHazard();
         }
+    }
+
+    currentTurn = currentTurn === 'white' ? 'black' : 'white';
+
+    // Di mode lokal kamera berputar, di mode online kamera tetap menghadap sisi masing-masing
+    if (playType === 'local') {
+        targetCamAngle = currentTurn === 'white' ? 0 : Math.PI;
+        playSfx('rotate');
+    }
+    updatePlayerProfiles();
+
+    if (!gameOver && !playerHasAnyValidMove(currentTurn)) {
+        if (skipCount >= 3) {
+            gameOver = true;
+            stopAllBgs();
+            stopWarningBeepLoop();
+            weatherBanner.classList.remove('show');
+            updatePlayerProfiles();
+            winnerText.innerText = 'Seri! Tidak Ada Langkah';
+            winnerOverlay.classList.add('show');
+            return;
+        }
+
+        const skippedName = currentTurn === 'white' ? 'Player 1' : 'Player 2';
+        showBanner(`💫 ${skippedName} Tidak Punya Langkah! Giliran Dilewati`, '#facc15');
+        await new Promise(r => setTimeout(r, 1300));
+        if (weatherState.mode === 'normal') weatherBanner.classList.remove('show');
+        await advanceTurnAndWeather(currentTurn, skipCount + 1);
+    }
+}
+
 
         async function animateMove3D(fromR, fromC, targetMove, isRemote = false) {
             if (!isRemote && playType === 'online') {
