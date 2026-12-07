@@ -1,0 +1,2215 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Raja Pion 3D - Lokal & Mabar Online</title>
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #cbd5e1;
+            color: #0f172a;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        #canvas-container {
+            width: 100vw;
+            height: 100vh;
+            display: block;
+        }
+
+        /* --- LAYAR MENU UTAMA --- */
+        .menu-overlay {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            background: linear-gradient(
+                to bottom,
+                rgba(15, 23, 42, 0.58) 0%,
+                rgba(15, 23, 42, 0) 30%,
+                rgba(15, 23, 42, 0) 68%,
+                rgba(15, 23, 42, 0.72) 100%
+            );
+            z-index: 30;
+            transition: opacity 0.4s ease, visibility 0.4s ease;
+            padding: 28px 20px 36px;
+            text-align: center;
+            pointer-events: none;
+        }
+
+        .menu-overlay.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .menu-header {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            pointer-events: auto;
+        }
+
+        .menu-title {
+            font-size: clamp(2.1rem, 5vw, 3rem);
+            font-weight: 900;
+            letter-spacing: 3px;
+            color: #fbbf24;
+            text-shadow: 0 4px 16px rgba(15, 23, 42, 0.85);
+        }
+
+        .menu-subtitle {
+            font-size: 0.92rem;
+            color: #f8fafc;
+            max-width: 480px;
+            line-height: 1.45;
+            background: rgba(15, 23, 42, 0.55);
+            backdrop-filter: blur(6px);
+            padding: 8px 16px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+
+        .menu-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 14px;
+            pointer-events: auto;
+        }
+
+        .btn-start {
+            pointer-events: auto;
+            background: linear-gradient(135deg, #f59e0b, #ea580c);
+            color: #ffffff;
+            border: 2px solid rgba(255, 255, 255, 0.35);
+            padding: 14px 30px;
+            font-size: 1.05rem;
+            font-weight: 800;
+            letter-spacing: 0.8px;
+            border-radius: 999px;
+            cursor: pointer;
+            box-shadow: 0 10px 28px rgba(15, 23, 42, 0.5);
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .btn-online {
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+        }
+
+        .btn-start:hover {
+            transform: translateY(-2px) scale(1.03);
+            box-shadow: 0 14px 32px rgba(15, 23, 42, 0.65);
+        }
+
+        .btn-start:active {
+            transform: scale(0.97);
+        }
+
+        /* --- MODAL LOBBY ONLINE --- */
+        .lobby-overlay {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(15, 23, 42, 0.65);
+            backdrop-filter: blur(6px);
+            z-index: 35;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+            padding: 20px;
+        }
+
+        .lobby-overlay.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .lobby-card {
+            background: rgba(255, 255, 255, 0.96);
+            border: 3px solid #2563eb;
+            border-radius: 22px;
+            padding: 26px 30px;
+            max-width: 420px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .lobby-title {
+            font-size: 1.45rem;
+            font-weight: 900;
+            color: #0f172a;
+        }
+
+        .lobby-section {
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            border-radius: 14px;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .room-code-box {
+            font-size: 1.6rem;
+            font-weight: 900;
+            letter-spacing: 3px;
+            color: #2563eb;
+            background: #ffffff;
+            padding: 8px 14px;
+            border-radius: 10px;
+            border: 2px dashed #93c5fd;
+            cursor: pointer;
+        }
+
+        .room-input {
+            width: 100%;
+            padding: 11px 14px;
+            font-size: 1.1rem;
+            font-weight: 800;
+            text-align: center;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            border: 2px solid #94a3b8;
+            border-radius: 10px;
+            outline: none;
+        }
+
+        .room-input:focus {
+            border-color: #2563eb;
+        }
+
+        .lobby-status {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: #475569;
+            min-height: 20px;
+        }
+
+        /* --- HUD PERTANDINGAN --- */
+        .game-hud {
+            transition: opacity 0.4s ease, visibility 0.4s ease;
+        }
+
+        .game-hud.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .mini-controls {
+            position: absolute;
+            top: 16px;
+            left: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            z-index: 15;
+        }
+
+        .btn-mini {
+            background-color: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(6px);
+            color: #1e293b;
+            border: 1px solid #cbd5e1;
+            padding: 8px 14px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            border-radius: 10px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
+            transition: all 0.15s ease;
+        }
+
+        .btn-mini:hover {
+            background-color: #ffffff;
+            transform: translateY(-1px);
+        }
+
+        .mode-badge {
+            background-color: rgba(15, 23, 42, 0.8);
+            color: #fbbf24;
+            padding: 7px 12px;
+            border-radius: 10px;
+            font-size: 0.8rem;
+            font-weight: 800;
+        }
+
+        .weather-banner {
+            position: absolute;
+            top: 16px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-20px);
+            background-color: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(8px);
+            color: #f8fafc;
+            border: 2px solid #f59e0b;
+            padding: 8px 20px;
+            border-radius: 14px;
+            font-size: 0.9rem;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            z-index: 16;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.35s ease;
+            text-align: center;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+        }
+
+        .weather-banner.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* --- KARTU PROFIL PLAYER --- */
+        .player-card {
+            position: absolute;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background-color: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(10px);
+            padding: 12px 18px;
+            border-radius: 16px;
+            border: 3px solid #cbd5e1;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.15);
+            z-index: 15;
+            transition: all 0.3s ease;
+            min-width: 215px;
+        }
+
+        .player-card.p1 { bottom: 18px; left: 18px; }
+        .player-card.p2 { top: 18px; right: 18px; }
+
+        .player-card.active-turn {
+            border-color: #f59e0b;
+            background-color: rgba(255, 255, 255, 0.98);
+            box-shadow: 0 0 22px rgba(245, 158, 11, 0.85), 0 0 42px rgba(251, 191, 36, 0.55);
+            transform: scale(1.04);
+        }
+
+        .avatar {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            font-size: 1.05rem;
+            flex-shrink: 0;
+            box-shadow: inset 0 -3px 6px rgba(0, 0, 0, 0.25), 0 3px 8px rgba(0, 0, 0, 0.15);
+        }
+
+        .avatar.p1-avatar { background: linear-gradient(135deg, #ffffff, #e2e8f0); color: #1e293b; border: 3px solid #2563eb; }
+        .avatar.p2-avatar { background: linear-gradient(135deg, #334155, #0f172a); color: #f8fafc; border: 3px solid #dc2626; }
+
+        .player-info { display: flex; flex-direction: column; gap: 3px; }
+        .player-name { font-size: 1rem; font-weight: 800; color: #0f172a; display: flex; align-items: center; gap: 6px; }
+        .king-badge { font-size: 0.72rem; padding: 2px 7px; border-radius: 6px; font-weight: 700; color: #ffffff; }
+        .king-badge.blue { background-color: #2563eb; }
+        .king-badge.red { background-color: #dc2626; }
+        .pawn-count { font-size: 0.85rem; font-weight: 600; color: #475569; }
+
+        /* --- LAYAR PENGUMUMAN PEMENANG --- */
+        .winner-overlay {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(15, 23, 42, 0.45);
+            backdrop-filter: blur(4px);
+            z-index: 25;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.4s ease, visibility 0.4s ease;
+            padding: 20px;
+        }
+
+        .winner-overlay.show { opacity: 1; visibility: visible; }
+
+        .winner-card {
+            background: rgba(255, 255, 255, 0.95);
+            border: 3px solid #f59e0b;
+            border-radius: 22px;
+            padding: 32px 42px;
+            text-align: center;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+            max-width: 420px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+            transform: scale(0.9);
+            transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .winner-overlay.show .winner-card { transform: scale(1); }
+        .winner-label { font-size: 0.9rem; font-weight: 800; letter-spacing: 2px; color: #d97706; text-transform: uppercase; }
+        .winner-name { font-size: 2rem; font-weight: 900; color: #0f172a; }
+        .winner-actions { display: flex; gap: 12px; margin-top: 8px; }
+
+        .screen-flash {
+            position: absolute;
+            inset: 0;
+            background-color: #ffffff;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 22;
+        }
+
+        @media (max-width: 600px) {
+            .player-card { padding: 9px 12px; min-width: 175px; gap: 8px; }
+            .avatar { width: 36px; height: 36px; font-size: 0.9rem; }
+            .player-name { font-size: 0.9rem; }
+            .pawn-count { font-size: 0.78rem; }
+            .weather-banner { top: 62px; font-size: 0.8rem; padding: 6px 14px; }
+            .menu-overlay { padding: 20px 14px 28px; }
+            .menu-subtitle { font-size: 0.84rem; padding: 6px 12px; }
+        }
+    </style>
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+            }
+        }
+    </script>
+</head>
+<body>
+
+    <div class="screen-flash" id="screen-flash"></div>
+
+    <!-- MENU UTAMA -->
+    <div class="menu-overlay" id="menu-overlay">
+        <div class="menu-header">
+            <div class="menu-title">RAJA PION</div>
+            <p class="menu-subtitle">
+                Susun 6 pionmu sebagai jembatan lompatan berantai untuk mengantar <b>Raja Pion</b> menembus garis lawan, sambil mewaspadai badai cuaca!
+            </p>
+        </div>
+        <div class="menu-buttons">
+            <button class="btn-start" id="start-local-btn">MAIN LOKAL (1 LAYAR)</button>
+            <button class="btn-start btn-online" id="open-online-btn">MABAR ONLINE</button>
+        </div>
+    </div>
+
+    <!-- MODAL LOBBY ONLINE -->
+    <div class="lobby-overlay" id="lobby-overlay">
+        <div class="lobby-card">
+            <div class="lobby-title">Mabar Online (P2P)</div>
+
+            <div class="lobby-section">
+                <div style="font-size: 0.85rem; font-weight: 700; color: #334155;">1. Buat Room (Sebagai Player 1 - Biru)</div>
+                <button class="btn-start" id="create-room-btn" style="padding: 10px 20px; font-size: 0.95rem;">Buat Kode Room</button>
+                <div class="room-code-box" id="my-room-code" style="display: none;" title="Klik untuk salin kode">----</div>
+            </div>
+
+            <div class="lobby-section">
+                <div style="font-size: 0.85rem; font-weight: 700; color: #334155;">2. Gabung Room (Sebagai Player 2 - Merah)</div>
+                <input type="text" class="room-input" id="join-code-input" placeholder="MASUKKAN KODE" maxlength="8">
+                <button class="btn-start btn-online" id="join-room-btn" style="padding: 10px 20px; font-size: 0.95rem;">Gabung Sekarang</button>
+            </div>
+
+            <div class="lobby-status" id="lobby-status">Pilih buat room atau masukkan kode temanmu.</div>
+
+            <button class="btn-mini" id="close-lobby-btn" style="align-self: center;">Batal / Kembali</button>
+        </div>
+    </div>
+
+    <!-- HUD PERTANDINGAN -->
+    <div class="game-hud hidden" id="game-hud">
+        <div class="mini-controls">
+            <button class="btn-mini" id="reset-btn">Ulangi</button>
+            <button class="btn-mini" id="menu-btn">Menu</button>
+            <span class="mode-badge" id="mode-badge">LOKAL</span>
+        </div>
+
+        <div class="weather-banner" id="weather-banner">⚡ BADAI PETIR - FASE 1</div>
+
+        <div class="player-card p2" id="card-p2">
+            <div class="avatar p2-avatar">P2</div>
+            <div class="player-info">
+                <div class="player-name" id="name-p2">Player 2 <span class="king-badge red">Raja Merah</span></div>
+                <div class="pawn-count" id="count-p2">Pion: 6</div>
+            </div>
+        </div>
+
+        <div class="player-card p1" id="card-p1">
+            <div class="avatar p1-avatar">P1</div>
+            <div class="player-info">
+                <div class="player-name" id="name-p1">Player 1 <span class="king-badge blue">Raja Biru</span></div>
+                <div class="pawn-count" id="count-p1">Pion: 6</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL PENGUMUMAN PEMENANG -->
+    <div class="winner-overlay" id="winner-overlay">
+        <div class="winner-card">
+            <div class="winner-label">Pertandingan Selesai</div>
+            <div class="winner-name" id="winner-text">Player 1 Menang!</div>
+            <div class="winner-actions">
+                <button class="btn-start" id="play-again-btn" style="padding: 11px 24px; font-size: 1rem;">Main Lagi</button>
+                <button class="btn-mini" id="win-menu-btn" style="padding: 11px 20px; font-size: 0.95rem;">Menu Utama</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="canvas-container"></div>
+
+    <script type="module">
+        import * as THREE from 'three';
+
+        // --- MANAJEMEN AUDIO ---
+        const sfx = {
+            select: new Audio('select.mp3'),
+            move: new Audio('move.mp3'),
+            rotate: new Audio('rotate.mp3'),
+            thunderStrike: new Audio('thunder_strike.mp3'),
+            boulderFall: new Audio('boulder_fall.mp3'),
+            lavaBurst: new Audio('lava_burst.mp3'),
+            warningBeep: new Audio('warning_beep.mp3')
+        };
+
+        const bgs = {
+            thunderstorm: new Audio('bgs_thunderstorm.mp3'),
+            earthquake: new Audio('bgs_earthquake.mp3'),
+            eruption: new Audio('bgs_eruption.mp3')
+        };
+
+        Object.values(bgs).forEach(audio => { audio.loop = true; });
+
+        function playSfx(name) {
+            if (sfx[name]) {
+                sfx[name].currentTime = 0;
+                sfx[name].play().catch(() => {});
+            }
+        }
+
+        function playBgs(type) {
+            stopAllBgs();
+            if (bgs[type]) {
+                bgs[type].currentTime = 0;
+                bgs[type].play().catch(() => {});
+            }
+        }
+
+        function stopAllBgs() {
+            Object.values(bgs).forEach(audio => {
+                audio.pause();
+                audio.currentTime = 0;
+            });
+        }
+
+        let warningInterval = null;
+        function startWarningBeepLoop() {
+            stopWarningBeepLoop();
+            warningInterval = setInterval(() => {
+                playSfx('warningBeep');
+            }, 1200);
+        }
+
+        function stopWarningBeepLoop() {
+            if (warningInterval) {
+                clearInterval(warningInterval);
+                warningInterval = null;
+            }
+        }
+
+        // --- VARIABEL JARINGAN ONLINE (PEERJS) ---
+        let playType = 'local'; // 'local' atau 'online'
+        let peer = null;
+        let conn = null;
+        let isHost = false;
+        let myOnlineColor = 'white'; // Host = 'white' (P1), Guest = 'black' (P2)
+        let pendingHazardResolve = null;
+
+        // --- KONSTANTA GAME ---
+        const BOARD_SIZE = 9;
+        const TILE_SIZE = 1.2;
+        const BOARD_OFFSET = (BOARD_SIZE - 1) * TILE_SIZE / 2;
+
+        let gameMode = 'menu';
+        let boardState = [];
+        let currentTurn = 'white';
+        let selectedPiece = null;
+        let validMoves = [];
+        let gameOver = false;
+        let isAnimating = false;
+
+        let weatherState = {
+            mode: 'normal',
+            type: null,
+            normalMoves: 0,
+            phaseMoves: 0,
+            dangerTiles: []
+        };
+
+        const CAM_RADIUS = 11.8;
+        const CAM_HEIGHT = 12.2;
+        let currentCamAngle = 0.4;
+        let targetCamAngle = 0;
+        let overrideCamera = false;
+        let cameraShakeIntensity = 0;
+        let lightningTimer = 0;
+
+        // DOM Elements
+        const container = document.getElementById('canvas-container');
+        const menuOverlay = document.getElementById('menu-overlay');
+        const lobbyOverlay = document.getElementById('lobby-overlay');
+        const gameHud = document.getElementById('game-hud');
+        const weatherBanner = document.getElementById('weather-banner');
+        const cardP1 = document.getElementById('card-p1');
+        const cardP2 = document.getElementById('card-p2');
+        const nameP1 = document.getElementById('name-p1');
+        const nameP2 = document.getElementById('name-p2');
+        const countP1 = document.getElementById('count-p1');
+        const countP2 = document.getElementById('count-p2');
+        const winnerOverlay = document.getElementById('winner-overlay');
+        const winnerText = document.getElementById('winner-text');
+        const screenFlash = document.getElementById('screen-flash');
+        const modeBadge = document.getElementById('mode-badge');
+
+        const startLocalBtn = document.getElementById('start-local-btn');
+        const openOnlineBtn = document.getElementById('open-online-btn');
+        const createRoomBtn = document.getElementById('create-room-btn');
+        const joinRoomBtn = document.getElementById('join-room-btn');
+        const closeLobbyBtn = document.getElementById('close-lobby-btn');
+        const myRoomCodeBox = document.getElementById('my-room-code');
+        const joinCodeInput = document.getElementById('join-code-input');
+        const lobbyStatus = document.getElementById('lobby-status');
+
+        const resetBtn = document.getElementById('reset-btn');
+        const menuBtn = document.getElementById('menu-btn');
+        const playAgainBtn = document.getElementById('play-again-btn');
+        const winMenuBtn = document.getElementById('win-menu-btn');
+
+        // --- LOGIKA PEERJS (MABAR ONLINE) ---
+        function generateShortCode() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let code = '';
+            for (let i = 0; i < 5; i++) {
+                code += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return code;
+        }
+
+        function cleanupPeer() {
+            if (conn) {
+                conn.close();
+                conn = null;
+            }
+            if (peer) {
+                peer.destroy();
+                peer = null;
+            }
+            isHost = false;
+            myRoomCodeBox.style.display = 'none';
+            createRoomBtn.disabled = false;
+            joinRoomBtn.disabled = false;
+            lobbyStatus.innerText = 'Pilih buat room atau masukkan kode temanmu.';
+        }
+
+        function sendNetworkData(payload) {
+            if (playType === 'online' && conn && conn.open) {
+                conn.send(payload);
+            }
+        }
+
+        function setupConnectionHandlers(connection) {
+            conn = connection;
+
+            conn.on('open', () => {
+                playType = 'online';
+                lobbyOverlay.classList.remove('show');
+                menuOverlay.classList.add('hidden');
+                gameHud.classList.remove('hidden');
+
+                if (isHost) {
+                    myOnlineColor = 'white';
+                    modeBadge.innerText = 'ONLINE (P1 - BIRU)';
+                    nameP1.innerHTML = 'Kamu (P1) <span class="king-badge blue">Raja Biru</span>';
+                    nameP2.innerHTML = 'Lawan (P2) <span class="king-badge red">Raja Merah</span>';
+                    sendNetworkData({ type: 'START_MATCH' });
+                    startMatchSequence();
+                } else {
+                    myOnlineColor = 'black';
+                    modeBadge.innerText = 'ONLINE (P2 - MERAH)';
+                    nameP1.innerHTML = 'Lawan (P1) <span class="king-badge blue">Raja Biru</span>';
+                    nameP2.innerHTML = 'Kamu (P2) <span class="king-badge red">Raja Merah</span>';
+                }
+            });
+
+            conn.on('data', async (data) => {
+                if (data.type === 'START_MATCH' || data.type === 'RESET_MATCH') {
+                    startMatchSequence();
+                } else if (data.type === 'MOVE') {
+                    await animateMove3D(data.fromR, data.fromC, data.targetMove, true);
+                } else if (data.type === 'WEATHER_PHASE1') {
+                    applyWeatherPhase1(data.weatherType);
+                } else if (data.type === 'WEATHER_PHASE2') {
+                    applyWeatherPhase2(data.dangerTiles);
+                } else if (data.type === 'WEATHER_EXECUTE') {
+                    await runWeatherHazardVisualsAndDamage(data.dangerTiles);
+                    if (pendingHazardResolve) {
+                        pendingHazardResolve();
+                        pendingHazardResolve = null;
+                    }
+                }
+            });
+
+            conn.on('close', () => {
+                if (playType === 'online' && gameMode === 'playing') {
+                    alert('Koneksi dengan lawan terputus!');
+                    returnToMainMenu();
+                }
+            });
+        }
+
+        createRoomBtn.addEventListener('click', () => {
+            cleanupPeer();
+            isHost = true;
+            createRoomBtn.disabled = true;
+            lobbyStatus.innerText = 'Membuat room...';
+
+            const shortCode = generateShortCode();
+            peer = new Peer('RAJAPION-' + shortCode);
+
+            peer.on('open', () => {
+                myRoomCodeBox.innerText = shortCode;
+                myRoomCodeBox.style.display = 'block';
+                lobbyStatus.innerText = 'Bagikan kode di atas ke temanmu. Menunggu lawan...';
+            });
+
+            peer.on('connection', (incomingConn) => {
+                setupConnectionHandlers(incomingConn);
+            });
+
+            peer.on('error', (err) => {
+                lobbyStatus.innerText = 'Gagal membuat room: ' + err.type;
+                createRoomBtn.disabled = false;
+            });
+        });
+
+        myRoomCodeBox.addEventListener('click', () => {
+            navigator.clipboard?.writeText(myRoomCodeBox.innerText);
+            lobbyStatus.innerText = 'Kode ' + myRoomCodeBox.innerText + ' disalin! Menunggu lawan...';
+        });
+
+        joinRoomBtn.addEventListener('click', () => {
+            const rawCode = joinCodeInput.value.trim().toUpperCase();
+            if (!rawCode) {
+                lobbyStatus.innerText = 'Masukkan kode room terlebih dahulu!';
+                return;
+            }
+
+            cleanupPeer();
+            isHost = false;
+            joinRoomBtn.disabled = true;
+            lobbyStatus.innerText = 'Menghubungkan ke room ' + rawCode + '...';
+
+            peer = new Peer();
+            peer.on('open', () => {
+                const outgoingConn = peer.connect('RAJAPION-' + rawCode, { reliable: true });
+                setupConnectionHandlers(outgoingConn);
+            });
+
+            peer.on('error', () => {
+                lobbyStatus.innerText = 'Room tidak ditemukan atau kode salah.';
+                joinRoomBtn.disabled = false;
+            });
+        });
+
+        // --- SETUP THREE.JS ---
+        const scene = new THREE.Scene();
+        const SKY_NORMAL = new THREE.Color(0xdbeafe);
+        const SKY_THUNDER = new THREE.Color(0x1e293b);
+        const SKY_EARTHQUAKE = new THREE.Color(0xd97706);
+        const SKY_ERUPTION = new THREE.Color(0x7f1d1d);
+
+        let targetSkyColor = SKY_NORMAL.clone();
+        let targetFogDensity = 0.015;
+        let targetHemiIntensity = 1.15;
+        let targetDirIntensity = 1.35;
+
+        scene.background = SKY_NORMAL.clone();
+        scene.fog = new THREE.FogExp2(0xdbeafe, 0.015);
+
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+        
+        function updateStandardCamera(angle) {
+            const shakeX = (Math.random() - 0.5) * cameraShakeIntensity;
+            const shakeY = (Math.random() - 0.5) * cameraShakeIntensity;
+            const shakeZ = (Math.random() - 0.5) * cameraShakeIntensity;
+
+            camera.position.x = Math.sin(angle) * CAM_RADIUS + shakeX;
+            camera.position.z = Math.cos(angle) * CAM_RADIUS + shakeZ;
+            camera.position.y = CAM_HEIGHT + shakeY;
+            camera.lookAt(0, 0, 0);
+        }
+        updateStandardCamera(currentCamAngle);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.15;
+        container.appendChild(renderer.domElement);
+
+        const hemiLight = new THREE.HemisphereLight(0xffffff, 0x94a3b8, 1.15);
+        hemiLight.position.set(0, 20, 0);
+        scene.add(hemiLight);
+
+        const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.35);
+        dirLight.position.set(8, 18, 10);
+        dirLight.castShadow = true;
+        dirLight.shadow.mapSize.width = 2048;
+        dirLight.shadow.mapSize.height = 2048;
+        dirLight.shadow.camera.near = 2;
+        dirLight.shadow.camera.far = 35;
+        const d = 8.5;
+        dirLight.shadow.camera.left = -d;
+        dirLight.shadow.camera.right = d;
+        dirLight.shadow.camera.top = d;
+        dirLight.shadow.camera.bottom = -d;
+        dirLight.shadow.bias = -0.0005;
+        scene.add(dirLight);
+
+        const fillLight = new THREE.DirectionalLight(0xe0f2fe, 0.55);
+        fillLight.position.set(-8, 12, -10);
+        scene.add(fillLight);
+
+        const matLightTile = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 });
+        const matDarkTile = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.45 });
+        const matFrame = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 });
+        
+        const matGoalWhite = new THREE.MeshStandardMaterial({ color: 0x2563eb, emissive: 0x3b82f6, emissiveIntensity: 0.25 });
+        const matGoalBlack = new THREE.MeshStandardMaterial({ color: 0xdc2626, emissive: 0xef4444, emissiveIntensity: 0.25 });
+
+        const matValidMove = new THREE.MeshStandardMaterial({ 
+            color: 0x22c55e, 
+            emissive: 0x16a34a, 
+            emissiveIntensity: 0.45,
+            transparent: true,
+            opacity: 0.9
+        });
+
+        const matSelectedRing = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
+
+        const boardGroup = new THREE.Group();
+        const piecesGroup = new THREE.Group();
+        const markersGroup = new THREE.Group();
+        const fxGroup = new THREE.Group();
+        const weatherGroup = new THREE.Group();
+        const stunGroup = new THREE.Group();
+
+        scene.add(boardGroup);
+        scene.add(piecesGroup);
+        scene.add(markersGroup);
+        scene.add(fxGroup);
+        scene.add(weatherGroup);
+        scene.add(stunGroup);
+
+        const tileMeshes = [];
+        let pieceMeshesMap = {};
+        const activeParticles = [];
+        let rainSystem = null;
+
+        const DUST_GEO = new THREE.SphereGeometry(0.055, 8, 8);
+        const SPARKLE_GEO = new THREE.SphereGeometry(0.06, 8, 8);
+        const SHARD_GEO = new THREE.DodecahedronGeometry(0.11, 0);
+
+        function gridToWorld(r, c) {
+            return {
+                x: c * TILE_SIZE - BOARD_OFFSET,
+                z: r * TILE_SIZE - BOARD_OFFSET
+            };
+        }
+
+        function buildBoard3D() {
+            const frameSize = BOARD_SIZE * TILE_SIZE + 0.65;
+            const frameGeo = new THREE.BoxGeometry(frameSize, 0.42, frameSize);
+            const frameMesh = new THREE.Mesh(frameGeo, matFrame);
+            frameMesh.position.y = -0.26;
+            frameMesh.receiveShadow = true;
+            boardGroup.add(frameMesh);
+
+            const tileGeo = new THREE.BoxGeometry(TILE_SIZE * 0.98, 0.15, TILE_SIZE * 0.98);
+            for (let r = 0; r < BOARD_SIZE; r++) {
+                for (let c = 0; c < BOARD_SIZE; c++) {
+                    const isLight = (r + c) % 2 === 0;
+                    const tile = new THREE.Mesh(tileGeo, isLight ? matLightTile : matDarkTile);
+                    const pos = gridToWorld(r, c);
+                    tile.position.set(pos.x, 0, pos.z);
+                    tile.receiveShadow = true;
+                    tile.userData = { type: 'tile', r, c };
+                    boardGroup.add(tile);
+                    tileMeshes.push(tile);
+                }
+            }
+
+            const goalStripGeo = new THREE.BoxGeometry(BOARD_SIZE * TILE_SIZE, 0.18, 0.14);
+            const whiteGoalStrip = new THREE.Mesh(goalStripGeo, matGoalWhite);
+            whiteGoalStrip.position.set(0, 0.02, -BOARD_OFFSET - TILE_SIZE / 2 + 0.05);
+            boardGroup.add(whiteGoalStrip);
+
+            const blackGoalStrip = new THREE.Mesh(goalStripGeo, matGoalBlack);
+            blackGoalStrip.position.set(0, 0.02, BOARD_OFFSET + TILE_SIZE / 2 - 0.05);
+            boardGroup.add(blackGoalStrip);
+        }
+
+        function createPieceMesh(pieceData) {
+            const radius = TILE_SIZE * 0.36;
+            const height = 0.28;
+            const geo = new THREE.CylinderGeometry(radius * 0.92, radius, height, 32);
+            
+            let mat;
+            if (pieceData.player === 'white') {
+                mat = pieceData.type === 'king' 
+                    ? new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.18, metalness: 0.25 })
+                    : new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2, metalness: 0.1 });
+            } else {
+                mat = pieceData.type === 'king' 
+                    ? new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.18, metalness: 0.25 })
+                    : new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.3, metalness: 0.25 });
+            }
+
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            return mesh;
+        }
+
+        function clearWeatherVisuals() {
+            while (weatherGroup.children.length > 0) {
+                const obj = weatherGroup.children[0];
+                weatherGroup.remove(obj);
+                if (obj.geometry) obj.geometry.dispose();
+                if (obj.material) obj.material.dispose();
+            }
+            rainSystem = null;
+        }
+
+        function resetWeatherToNormal() {
+            weatherState = {
+                mode: 'normal',
+                type: null,
+                normalMoves: 0,
+                phaseMoves: 0,
+                dangerTiles: []
+            };
+            targetSkyColor.copy(SKY_NORMAL);
+            targetFogDensity = 0.015;
+            targetHemiIntensity = 1.15;
+            targetDirIntensity = 1.35;
+            clearWeatherVisuals();
+            weatherBanner.classList.remove('show');
+            stopAllBgs();
+            stopWarningBeepLoop();
+        }
+
+        function showBanner(text, borderColor = '#f59e0b') {
+            weatherBanner.innerText = text;
+            weatherBanner.style.borderColor = borderColor;
+            weatherBanner.classList.add('show');
+        }
+
+        // --- SINKRONISASI CUACA ONLINE & LOKAL ---
+        function triggerWeatherPhase1() {
+            if (playType === 'online' && !isHost) return; // Guest menunggu data dari Host
+
+            const types = ['thunderstorm', 'earthquake', 'eruption'];
+            const chosen = types[Math.floor(Math.random() * types.length)];
+
+            if (playType === 'online' && isHost) {
+                sendNetworkData({ type: 'WEATHER_PHASE1', weatherType: chosen });
+            }
+            applyWeatherPhase1(chosen);
+        }
+
+        function applyWeatherPhase1(chosen) {
+            weatherState.mode = 'phase1';
+            weatherState.type = chosen;
+            weatherState.phaseMoves = 0;
+            weatherState.dangerTiles = [];
+
+            clearWeatherVisuals();
+            playBgs(chosen);
+
+            if (chosen === 'thunderstorm') {
+                targetSkyColor.copy(SKY_THUNDER);
+                targetFogDensity = 0.032;
+                targetHemiIntensity = 0.45;
+                targetDirIntensity = 0.5;
+
+                const rainCount = 700;
+                const rainGeo = new THREE.BufferGeometry();
+                const positions = new Float32Array(rainCount * 3);
+                for (let i = 0; i < rainCount; i++) {
+                    positions[i * 3] = (Math.random() - 0.5) * 20;
+                    positions[i * 3 + 1] = Math.random() * 14;
+                    positions[i * 3 + 2] = (Math.random() - 0.5) * 20;
+                }
+                rainGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+                const rainMat = new THREE.PointsMaterial({ color: 0xbae6fd, size: 0.14, transparent: true, opacity: 0.75 });
+                rainSystem = new THREE.Points(rainGeo, rainMat);
+                weatherGroup.add(rainSystem);
+
+                showBanner('⚡ BADAI PETIR! (Fase 1: Awan Gelap & Hujan)', '#38bdf8');
+            } else if (chosen === 'earthquake') {
+                targetSkyColor.copy(SKY_EARTHQUAKE);
+                targetFogDensity = 0.028;
+                targetHemiIntensity = 1.05;
+                targetDirIntensity = 1.4;
+                cameraShakeIntensity = 0.18;
+                setTimeout(() => { cameraShakeIntensity = 0; }, 900);
+
+                const sandCount = 250;
+                const sandGeo = new THREE.BufferGeometry();
+                const positions = new Float32Array(sandCount * 3);
+                for (let i = 0; i < sandCount; i++) {
+                    positions[i * 3] = (Math.random() - 0.5) * 18;
+                    positions[i * 3 + 1] = 0.2 + Math.random() * 4;
+                    positions[i * 3 + 2] = (Math.random() - 0.5) * 18;
+                }
+                sandGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+                const sandMat = new THREE.PointsMaterial({ color: 0xfde68a, size: 0.16, transparent: true, opacity: 0.65 });
+                rainSystem = new THREE.Points(sandGeo, sandMat);
+                rainSystem.userData = { isSand: true };
+                weatherGroup.add(rainSystem);
+
+                showBanner('🏜️ GEMPA BUMI! (Fase 1: Badai Padang Pasir)', '#f59e0b');
+            } else if (chosen === 'eruption') {
+                targetSkyColor.copy(SKY_ERUPTION);
+                targetFogDensity = 0.03;
+                targetHemiIntensity = 0.65;
+                targetDirIntensity = 0.85;
+
+                const crackMat = new THREE.MeshBasicMaterial({ color: 0xff4500, transparent: true, opacity: 0.9 });
+                for (let i = 0; i < 16; i++) {
+                    const points = [];
+                    let cx = (Math.random() - 0.5) * 8.0;
+                    let cz = (Math.random() - 0.5) * 8.0;
+                    points.push(new THREE.Vector3(cx, 0.082, cz));
+
+                    const segments = 4 + Math.floor(Math.random() * 4);
+                    for (let s = 0; s < segments; s++) {
+                        cx += (Math.random() - 0.5) * 1.8;
+                        cz += (Math.random() - 0.5) * 1.8;
+                        points.push(new THREE.Vector3(cx, 0.082, cz));
+                    }
+
+                    const curve = new THREE.CatmullRomCurve3(points);
+                    const tubeGeo = new THREE.TubeGeometry(curve, 12, 0.045, 6, false);
+                    const crackMesh = new THREE.Mesh(tubeGeo, crackMat);
+                    crackMesh.userData = { isMagmaCrack: true };
+                    weatherGroup.add(crackMesh);
+                }
+
+                showBanner('🌋 ERUPSI MAGMA! (Fase 1: Retakan Lava Alami Muncul)', '#ef4444');
+            }
+        }
+
+        function triggerWeatherPhase2() {
+            if (playType === 'online' && !isHost) return; // Guest menunggu daftar petak dari Host
+
+            const dangerCount = 8 + Math.floor(Math.random() * 9);
+            const allCoords = [];
+            for (let r = 0; r < BOARD_SIZE; r++) {
+                for (let c = 0; c < BOARD_SIZE; c++) {
+                    allCoords.push({ r, c });
+                }
+            }
+
+            for (let i = allCoords.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [allCoords[i], allCoords[j]] = [allCoords[j], allCoords[i]];
+            }
+
+            const chosenTiles = allCoords.slice(0, dangerCount);
+
+            if (playType === 'online' && isHost) {
+                sendNetworkData({ type: 'WEATHER_PHASE2', dangerTiles: chosenTiles });
+            }
+            applyWeatherPhase2(chosenTiles);
+        }
+
+        function applyWeatherPhase2(dangerTiles) {
+            weatherState.mode = 'phase2';
+            weatherState.phaseMoves = 0;
+            weatherState.dangerTiles = dangerTiles;
+
+            let warnColor = 0x38bdf8;
+            let bannerMsg = '⚡ PERINGATAN PETIR! Hindari Petak Menyala!';
+            if (weatherState.type === 'earthquake') {
+                warnColor = 0xf59e0b;
+                bannerMsg = '🪨 PERINGATAN BATU JATUH! Hindari Petak Menyala!';
+            } else if (weatherState.type === 'eruption') {
+                warnColor = 0xef4444;
+                bannerMsg = '🔥 PERINGATAN SEMBURAN LAVA! Hindari Petak Menyala!';
+            }
+
+            const warnGeo = new THREE.PlaneGeometry(TILE_SIZE * 0.9, TILE_SIZE * 0.9);
+            for (const tile of weatherState.dangerTiles) {
+                const pos = gridToWorld(tile.r, tile.c);
+                const warnMat = new THREE.MeshBasicMaterial({ color: warnColor, transparent: true, opacity: 0.75, side: THREE.DoubleSide });
+                const warnMesh = new THREE.Mesh(warnGeo, warnMat);
+                warnMesh.rotation.x = -Math.PI / 2;
+                warnMesh.position.set(pos.x, 0.088, pos.z);
+                warnMesh.userData = { isDangerTile: true };
+                weatherGroup.add(warnMesh);
+            }
+
+            showBanner(bannerMsg, '#' + warnColor.toString(16).padStart(6, '0'));
+            startWarningBeepLoop();
+        }
+
+        async function executeWeatherHazard() {
+            if (playType === 'online') {
+                if (isHost) {
+                    sendNetworkData({ type: 'WEATHER_EXECUTE', dangerTiles: weatherState.dangerTiles });
+                    await runWeatherHazardVisualsAndDamage(weatherState.dangerTiles);
+                } else {
+                    await new Promise(resolve => { pendingHazardResolve = resolve; });
+                }
+            } else {
+                await runWeatherHazardVisualsAndDamage(weatherState.dangerTiles);
+            }
+        }
+
+        async function runWeatherHazardVisualsAndDamage(targetsList) {
+            stopWarningBeepLoop();
+            const type = weatherState.type;
+            const targets = [...targetsList];
+
+            for (let i = weatherGroup.children.length - 1; i >= 0; i--) {
+                if (weatherGroup.children[i].userData.isDangerTile) {
+                    weatherGroup.remove(weatherGroup.children[i]);
+                }
+            }
+
+            if (type === 'thunderstorm') {
+                triggerScreenFlash(0.65);
+                cameraShakeIntensity = 0.22;
+                playSfx('thunderStrike');
+
+                for (const t of targets) {
+                    const pos = gridToWorld(t.r, t.c);
+                    spawnLightningBolt(pos.x, pos.z);
+                    spawnLightDust(pos.x, pos.z, 0x38bdf8);
+                }
+
+                await new Promise(r => setTimeout(r, 650));
+                cameraShakeIntensity = 0;
+
+            } else if (type === 'earthquake') {
+                cameraShakeIntensity = 0.3;
+                playSfx('boulderFall');
+                const rockAnimations = targets.map(t => {
+                    const pos = gridToWorld(t.r, t.c);
+                    return spawnFallingBoulder(pos.x, pos.z);
+                });
+
+                await Promise.all(rockAnimations);
+                await new Promise(r => setTimeout(r, 250));
+                cameraShakeIntensity = 0;
+
+            } else if (type === 'eruption') {
+                cameraShakeIntensity = 0.25;
+                playSfx('lavaBurst');
+                const lavaAnimations = targets.map(t => {
+                    const pos = gridToWorld(t.r, t.c);
+                    return spawnLavaGeyser(pos.x, pos.z);
+                });
+
+                await Promise.all(lavaAnimations);
+                await new Promise(r => setTimeout(r, 250));
+                cameraShakeIntensity = 0;
+            }
+
+            let pawnHit = 0;
+            let kingHit = 0;
+            for (const t of targets) {
+                const piece = boardState[t.r][t.c];
+                if (!piece) continue;
+
+                piece.stunned = true;
+
+                if (piece.type === 'king') {
+                    kingHit++;
+                    continue;
+                }
+
+                pawnHit++;
+                piece.hp--;
+
+                if (piece.hp <= 0) {
+                    const mesh = pieceMeshesMap[`${t.r},${t.c}`];
+                    if (mesh) {
+                        shatterDefeatedKing(mesh, piece.player === 'white' ? 0x3b82f6 : 0xef4444);
+                    }
+                    boardState[t.r][t.c] = null;
+                    delete pieceMeshesMap[`${t.r},${t.c}`];
+                }
+            }
+
+            syncStunVisuals();
+            updatePlayerProfiles();
+
+            if (pawnHit + kingHit > 0) {
+                let msg = `💫 ${pawnHit} Pion Terkena Bencana, Stun & Kehilangan 1 Nyawa!`;
+                if (kingHit > 0) {
+                    msg = pawnHit > 0
+                        ? `💫 ${pawnHit} Pion Kehilangan 1 Nyawa & ${kingHit} Raja Terkena Stun!`
+                        : `💫 ${kingHit} Raja Terkena Stun!`;
+                }
+                showBanner(msg, '#facc15');
+                await new Promise(r => setTimeout(r, 1100));
+            }
+
+            resetWeatherToNormal();
+        }
+
+        function triggerScreenFlash(opacity = 0.75) {
+            screenFlash.style.transition = 'none';
+            screenFlash.style.opacity = String(opacity);
+            requestAnimationFrame(() => {
+                screenFlash.style.transition = 'opacity 0.5s ease-out';
+                screenFlash.style.opacity = '0';
+            });
+        }
+
+        function spawnLightningBolt(x, z) {
+            const points = [];
+            const segments = 6;
+            const topY = 9.0;
+            for (let i = 0; i <= segments; i++) {
+                const progress = i / segments;
+                const y = THREE.MathUtils.lerp(topY, 0.1, progress);
+                const jitterX = (i === 0 || i === segments) ? 0 : (Math.random() - 0.5) * 0.75;
+                const jitterZ = (i === 0 || i === segments) ? 0 : (Math.random() - 0.5) * 0.75;
+                points.push(new THREE.Vector3(x + jitterX, y, z + jitterZ));
+            }
+
+            const curve = new THREE.CatmullRomCurve3(points);
+            const boltGeo = new THREE.TubeGeometry(curve, 12, 0.08, 8, false);
+            const boltMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 1 });
+            const boltMesh = new THREE.Mesh(boltGeo, boltMat);
+            fxGroup.add(boltMesh);
+
+            activeParticles.push({ type: 'bolt', mesh: boltMesh, age: 0, maxAge: 0.45 });
+        }
+
+        function spawnFallingBoulder(x, z) {
+            return new Promise(resolve => {
+                const rockGeo = new THREE.DodecahedronGeometry(TILE_SIZE * 0.38, 1);
+                const rockMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.85, metalness: 0.1 });
+                const rock = new THREE.Mesh(rockGeo, rockMat);
+                const startY = 8.5 + Math.random() * 2.5;
+                rock.position.set(x, startY, z);
+                rock.castShadow = true;
+                fxGroup.add(rock);
+
+                const duration = 380;
+                const startTime = performance.now();
+
+                function tick(now) {
+                    const t = Math.min((now - startTime) / duration, 1);
+                    const ease = t * t;
+                    rock.position.y = THREE.MathUtils.lerp(startY, 0.35, ease);
+                    rock.rotation.x += 0.12;
+                    rock.rotation.z += 0.09;
+
+                    if (t < 1) {
+                        requestAnimationFrame(tick);
+                    } else {
+                        spawnLightDust(x, z, 0xd97706);
+                        setTimeout(() => {
+                            fxGroup.remove(rock);
+                            rockGeo.dispose();
+                            rockMat.dispose();
+                            resolve();
+                        }, 180);
+                    }
+                }
+                requestAnimationFrame(tick);
+            });
+        }
+
+        function spawnLavaGeyser(x, z) {
+            return new Promise(resolve => {
+                const geyserGeo = new THREE.CylinderGeometry(TILE_SIZE * 0.25, TILE_SIZE * 0.38, 1.0, 16);
+                const geyserMat = new THREE.MeshBasicMaterial({ color: 0xff4500, transparent: true, opacity: 0.92 });
+                const geyser = new THREE.Mesh(geyserGeo, geyserMat);
+                geyser.position.set(x, 0.05, z);
+                geyser.scale.set(1, 0.05, 1);
+                fxGroup.add(geyser);
+
+                spawnLightDust(x, z, 0xef4444);
+
+                const duration = 520;
+                const startTime = performance.now();
+
+                function tick(now) {
+                    const t = Math.min((now - startTime) / duration, 1);
+                    const heightFactor = Math.sin(t * Math.PI) * 2.4;
+                    geyser.scale.set(1 - t * 0.2, Math.max(0.05, heightFactor), 1 - t * 0.2);
+                    geyser.position.y = (heightFactor * 0.5);
+                    geyserMat.opacity = Math.sin(t * Math.PI) * 0.95;
+
+                    if (t < 1) {
+                        requestAnimationFrame(tick);
+                    } else {
+                        fxGroup.remove(geyser);
+                        geyserGeo.dispose();
+                        geyserMat.dispose();
+                        resolve();
+                    }
+                }
+                requestAnimationFrame(tick);
+            });
+        }
+
+        function syncStunVisuals() {
+            while (stunGroup.children.length > 0) {
+                const obj = stunGroup.children[0];
+                stunGroup.remove(obj);
+                if (obj.geometry) obj.geometry.dispose();
+                if (obj.material) obj.material.dispose();
+            }
+
+            const ringGeo = new THREE.TorusGeometry(TILE_SIZE * 0.28, 0.035, 8, 24);
+            const ringMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+
+            for (let r = 0; r < BOARD_SIZE; r++) {
+                for (let c = 0; c < BOARD_SIZE; c++) {
+                    const p = boardState[r][c];
+                    if (p && p.stunned) {
+                        const pos = gridToWorld(r, c);
+                        const ring = new THREE.Mesh(ringGeo, ringMat);
+                        ring.rotation.x = Math.PI / 2;
+                        ring.position.set(pos.x, 0.56, pos.z);
+                        ring.userData = { isStunRing: true, baseY: 0.56 };
+                        stunGroup.add(ring);
+                    }
+                }
+            }
+        }
+
+        function spawnLightDust(x, z, colorHex) {
+            const ringGeo = new THREE.RingGeometry(0.15, 0.35, 32);
+            const ringMat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.95, side: THREE.DoubleSide });
+            const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+            ringMesh.rotation.x = -Math.PI / 2;
+            ringMesh.position.set(x, 0.09, z);
+            fxGroup.add(ringMesh);
+
+            activeParticles.push({ type: 'ring', mesh: ringMesh, age: 0, maxAge: 0.65 });
+
+            const particleCount = 24;
+            for (let i = 0; i < particleCount; i++) {
+                const dustMat = new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xffffff : colorHex, transparent: true, opacity: 1 });
+                const pMesh = new THREE.Mesh(DUST_GEO, dustMat);
+                pMesh.position.set(x, 0.14, z);
+                fxGroup.add(pMesh);
+
+                const angle = (i / particleCount) * Math.PI * 2 + (Math.random() * 0.4);
+                const speed = 1.4 + Math.random() * 2.2;
+                const upSpeed = 0.8 + Math.random() * 1.6;
+
+                activeParticles.push({
+                    type: 'dust',
+                    mesh: pMesh,
+                    vx: Math.cos(angle) * speed,
+                    vy: upSpeed,
+                    vz: Math.sin(angle) * speed,
+                    age: 0,
+                    maxAge: 0.5 + Math.random() * 0.35
+                });
+            }
+        }
+
+        function shatterDefeatedKing(mesh, colorHex) {
+            const pos = mesh.position.clone();
+            piecesGroup.remove(mesh);
+            triggerScreenFlash(0.88);
+
+            const flashGeo = new THREE.SphereGeometry(0.3, 16, 16);
+            const flashMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 1 });
+            const flashSphere = new THREE.Mesh(flashGeo, flashMat);
+            flashSphere.position.copy(pos);
+            fxGroup.add(flashSphere);
+            activeParticles.push({ type: 'flashSphere', mesh: flashSphere, age: 0, maxAge: 0.45 });
+
+            spawnLightDust(pos.x, pos.z, colorHex);
+            spawnLightDust(pos.x, pos.z, 0xfef08a);
+
+            const shardCount = 24;
+            for (let i = 0; i < shardCount; i++) {
+                const shardMat = new THREE.MeshStandardMaterial({ color: i % 3 === 0 ? 0xffffff : colorHex, emissive: colorHex, emissiveIntensity: 0.8, roughness: 0.2 });
+                const shard = new THREE.Mesh(SHARD_GEO, shardMat);
+                shard.position.set(pos.x + (Math.random() - 0.5) * 0.3, pos.y + Math.random() * 0.2, pos.z + (Math.random() - 0.5) * 0.3);
+                shard.scale.set(0.6 + Math.random() * 0.8, 0.4 + Math.random() * 0.6, 0.6 + Math.random() * 0.8);
+                fxGroup.add(shard);
+
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 2.2 + Math.random() * 3.8;
+                activeParticles.push({
+                    type: 'shard',
+                    mesh: shard,
+                    vx: Math.cos(angle) * speed,
+                    vy: 2.5 + Math.random() * 3.2,
+                    vz: Math.sin(angle) * speed,
+                    rx: (Math.random() - 0.5) * 14,
+                    ry: (Math.random() - 0.5) * 14,
+                    rz: (Math.random() - 0.5) * 14,
+                    age: 0,
+                    maxAge: 1.1 + Math.random() * 0.4
+                });
+            }
+
+            for (let i = 0; i < 40; i++) {
+                const sparkleMat = new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xfef08a : 0xffffff, transparent: true, opacity: 1 });
+                const sp = new THREE.Mesh(SPARKLE_GEO, sparkleMat);
+                sp.position.copy(pos);
+                fxGroup.add(sp);
+
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 0.8 + Math.random() * 3.0;
+                activeParticles.push({
+                    type: 'dust',
+                    mesh: sp,
+                    vx: Math.cos(angle) * speed,
+                    vy: 1.2 + Math.random() * 2.8,
+                    vz: Math.sin(angle) * speed,
+                    age: 0,
+                    maxAge: 0.9 + Math.random() * 0.5
+                });
+            }
+        }
+
+        function clearBoardPieces() {
+            while (piecesGroup.children.length > 0) { piecesGroup.remove(piecesGroup.children[0]); }
+            while (markersGroup.children.length > 0) { markersGroup.remove(markersGroup.children[0]); }
+            while (stunGroup.children.length > 0) { stunGroup.remove(stunGroup.children[0]); }
+            pieceMeshesMap = {};
+            selectedPiece = null;
+            validMoves = [];
+        }
+
+        const PAWN_MAX_HP = 3;
+        const HP_GLOW_COLORS = { 3: 0x22c55e, 2: 0xfacc15, 1: 0xef4444 };
+        let glowingMesh = null;
+
+        function clearPawnGlow() {
+            if (glowingMesh) {
+                glowingMesh.material.emissiveIntensity = 0;
+                glowingMesh = null;
+            }
+        }
+
+        function updatePawnGlow(elapsed) {
+            let target = null;
+            let piece = null;
+
+            if (selectedPiece && boardState[selectedPiece.r]) {
+                piece = boardState[selectedPiece.r][selectedPiece.c];
+                if (piece && piece.type === 'pawn' && piece.hp > 0) {
+                    target = pieceMeshesMap[`${selectedPiece.r},${selectedPiece.c}`] || null;
+                }
+            }
+
+            if (glowingMesh && glowingMesh !== target) clearPawnGlow();
+            if (!target) return;
+
+            glowingMesh = target;
+            target.material.emissive.setHex(HP_GLOW_COLORS[piece.hp] ?? HP_GLOW_COLORS[3]);
+            target.material.emissiveIntensity = 0.25 + Math.abs(Math.sin(elapsed * 7)) * 1.5;
+        }
+
+        function updatePlayerProfiles() {
+            let whitePawns = 0;
+            let blackPawns = 0;
+
+            for (let r = 0; r < BOARD_SIZE; r++) {
+                for (let c = 0; c < BOARD_SIZE; c++) {
+                    const p = boardState[r][c];
+                    if (p && p.type === 'pawn') {
+                        if (p.player === 'white') whitePawns++;
+                        else blackPawns++;
+                    }
+                }
+            }
+
+            countP1.innerText = `Pion: ${whitePawns}`;
+            countP2.innerText = `Pion: ${blackPawns}`;
+
+            if (!gameOver && gameMode === 'playing') {
+                if (currentTurn === 'white') {
+                    cardP1.classList.add('active-turn');
+                    cardP2.classList.remove('active-turn');
+                } else {
+                    cardP2.classList.add('active-turn');
+                    cardP1.classList.remove('active-turn');
+                }
+            } else {
+                cardP1.classList.remove('active-turn');
+                cardP2.classList.remove('active-turn');
+            }
+        }
+
+        async function startMatchSequence() {
+            gameMode = 'playing';
+            isAnimating = true;
+            overrideCamera = false;
+            winnerOverlay.classList.remove('show');
+            resetWeatherToNormal();
+            clearBoardPieces();
+
+            boardState = Array(BOARD_SIZE).fill(null).map(() => Array(BOARD_SIZE).fill(null));
+            currentTurn = 'white';
+            gameOver = false;
+
+            // Atur sudut kamera sesuai mode
+            if (playType === 'online') {
+                targetCamAngle = myOnlineColor === 'white' ? 0 : Math.PI;
+            } else {
+                targetCamAngle = 0;
+            }
+
+            cardP1.classList.remove('active-turn');
+            cardP2.classList.remove('active-turn');
+            countP1.innerText = 'Pion: 0';
+            countP2.innerText = 'Pion: 0';
+
+            const pawnWaves = [
+                [
+                    { r: 8, c: 1, player: 'white' }, { r: 8, c: 7, player: 'white' },
+                    { r: 0, c: 1, player: 'black' }, { r: 0, c: 7, player: 'black' }
+                ],
+                [
+                    { r: 7, c: 0, player: 'white' }, { r: 7, c: 8, player: 'white' },
+                    { r: 1, c: 0, player: 'black' }, { r: 1, c: 8, player: 'black' }
+                ],
+                [
+                    { r: 8, c: 0, player: 'white' }, { r: 8, c: 8, player: 'white' },
+                    { r: 0, c: 0, player: 'black' }, { r: 0, c: 8, player: 'black' }
+                ]
+            ];
+
+            const baseY = 0.21;
+
+            for (const wave of pawnWaves) {
+                wave.forEach(item => {
+                    const pData = { player: item.player, type: 'pawn', stunned: false, hp: PAWN_MAX_HP };
+                    boardState[item.r][item.c] = pData;
+
+                    const mesh = createPieceMesh(pData);
+                    const pos = gridToWorld(item.r, item.c);
+                    mesh.position.set(pos.x, baseY, pos.z);
+                    mesh.scale.set(0.01, 0.01, 0.01);
+                    mesh.userData = { type: 'piece', r: item.r, c: item.c };
+
+                    mesh.material.emissive = new THREE.Color(item.player === 'white' ? 0x38bdf8 : 0xfacc15);
+                    mesh.material.emissiveIntensity = 2.0;
+
+                    piecesGroup.add(mesh);
+                    pieceMeshesMap[`${item.r},${item.c}`] = mesh;
+
+                    animatePawnShinySpawn(mesh);
+                });
+
+                updatePlayerProfiles();
+                await new Promise(r => setTimeout(r, 150));
+            }
+
+            await new Promise(r => setTimeout(r, 240));
+
+            const kings = [
+                { r: 8, c: 4, player: 'white', dustColor: 0x3b82f6 },
+                { r: 0, c: 4, player: 'black', dustColor: 0xef4444 }
+            ];
+
+            const kingAnimations = kings.map(k => {
+                const kData = { player: k.player, type: 'king', stunned: false };
+                boardState[k.r][k.c] = kData;
+
+                const mesh = createPieceMesh(kData);
+                const pos = gridToWorld(k.r, k.c);
+                const startY = 9.5;
+                mesh.position.set(pos.x, startY, pos.z);
+                mesh.userData = { type: 'piece', r: k.r, c: k.c };
+
+                mesh.material.emissive = new THREE.Color(k.dustColor);
+                mesh.material.emissiveIntensity = 1.2;
+
+                piecesGroup.add(mesh);
+                pieceMeshesMap[`${k.r},${k.c}`] = mesh;
+
+                return animateKingDrop(mesh, startY, baseY, pos.x, pos.z, k.dustColor);
+            });
+
+            await Promise.all(kingAnimations);
+
+            isAnimating = false;
+            updatePlayerProfiles();
+        }
+
+        function animatePawnShinySpawn(mesh) {
+            const duration = 450;
+            const startTime = performance.now();
+
+            function tick(now) {
+                const t = Math.min((now - startTime) / duration, 1);
+                const scale = t < 0.7 ? (t / 0.7) * 1.18 : 1.18 - ((t - 0.7) / 0.3) * 0.18;
+                mesh.scale.set(scale, scale, scale);
+                mesh.material.emissiveIntensity = (1 - t) * 2.0;
+
+                if (t < 1) {
+                    requestAnimationFrame(tick);
+                } else {
+                    mesh.scale.set(1, 1, 1);
+                    mesh.material.emissiveIntensity = 0;
+                }
+            }
+            requestAnimationFrame(tick);
+        }
+
+        function animateKingDrop(mesh, startY, endY, x, z, dustColor) {
+            return new Promise(resolve => {
+                const dropDuration = 420;
+                const startTime = performance.now();
+                let dustTriggered = false;
+
+                function tick(now) {
+                    const elapsed = now - startTime;
+                    const t = Math.min(elapsed / dropDuration, 1);
+                    const easeIn = t * t;
+                    mesh.position.y = THREE.MathUtils.lerp(startY, endY, easeIn);
+
+                    if (t < 1) {
+                        requestAnimationFrame(tick);
+                    } else {
+                        mesh.position.y = endY;
+                        if (!dustTriggered) {
+                            dustTriggered = true;
+                            spawnLightDust(x, z, dustColor);
+                        }
+
+                        const bounceStart = performance.now();
+                        const bounceDur = 220;
+                        function bounceTick(bNow) {
+                            const bt = Math.min((bNow - bounceStart) / bounceDur, 1);
+                            mesh.position.y = endY + Math.sin(bt * Math.PI) * 0.25;
+                            mesh.material.emissiveIntensity = (1 - bt) * 1.2;
+
+                            if (bt < 1) {
+                                requestAnimationFrame(bounceTick);
+                            } else {
+                                mesh.position.y = endY;
+                                mesh.material.emissiveIntensity = 0;
+                                resolve();
+                            }
+                        }
+                        requestAnimationFrame(bounceTick);
+                    }
+                }
+                requestAnimationFrame(tick);
+            });
+        }
+
+        function updateMarkers3D() {
+            while (markersGroup.children.length > 0) {
+                markersGroup.remove(markersGroup.children[0]);
+            }
+
+            if (selectedPiece) {
+                const pos = gridToWorld(selectedPiece.r, selectedPiece.c);
+                const ringGeo = new THREE.RingGeometry(TILE_SIZE * 0.38, TILE_SIZE * 0.45, 32);
+                const ringMesh = new THREE.Mesh(ringGeo, matSelectedRing);
+                ringMesh.rotation.x = -Math.PI / 2;
+                ringMesh.position.set(pos.x, 0.085, pos.z);
+                markersGroup.add(ringMesh);
+            }
+
+            const dotGeo = new THREE.CylinderGeometry(TILE_SIZE * 0.18, TILE_SIZE * 0.18, 0.06, 24);
+            for (let m of validMoves) {
+                const pos = gridToWorld(m.r, m.c);
+                const dotMesh = new THREE.Mesh(dotGeo, matValidMove);
+                dotMesh.position.set(pos.x, 0.1, pos.z);
+                dotMesh.userData = { type: 'marker', r: m.r, c: m.c };
+                markersGroup.add(dotMesh);
+            }
+        }
+
+        function isInBounds(r, c) {
+            return r >= 0 && r < BOARD_SIZE && c >= 0 && c < BOARD_SIZE;
+        }
+
+        function calculateValidMoves(r, c) {
+            const piece = boardState[r][c];
+            if (!piece || piece.stunned) return [];
+
+            const moves = [];
+            const directions = [{ dr: -1, dc: 0 }, { dr: 1, dc: 0 }, { dr: 0, dc: -1 }, { dr: 0, dc: 1 }];
+
+            if (piece.type === 'pawn') {
+                for (let d of directions) {
+                    const nr = r + d.dr;
+                    const nc = c + d.dc;
+                    if (isInBounds(nr, nc) && boardState[nr][nc] === null) {
+                        moves.push({ r: nr, c: nc, path: [{ r: nr, c: nc }] });
+                    }
+                }
+            } else if (piece.type === 'king') {
+                const visited = new Set();
+                const queue = [{ r: r, c: c, path: [] }];
+                visited.add(`${r},${c}`);
+
+                while (queue.length > 0) {
+                    const curr = queue.shift();
+
+                    for (let d of directions) {
+                        const midR = curr.r + d.dr;
+                        const midC = curr.c + d.dc;
+                        const jumpR = curr.r + (d.dr * 2);
+                        const jumpC = curr.c + (d.dc * 2);
+
+                        if (isInBounds(jumpR, jumpC)) {
+                            const jumpKey = `${jumpR},${jumpC}`;
+                            const hasPieceToJump = boardState[midR][midC] !== null && !(midR === r && midC === c);
+                            const isLandingEmpty = boardState[jumpR][jumpC] === null;
+
+                            if (hasPieceToJump && isLandingEmpty && !visited.has(jumpKey)) {
+                                visited.add(jumpKey);
+                                const newPath = [...curr.path, { r: jumpR, c: jumpC }];
+                                moves.push({ r: jumpR, c: jumpC, path: newPath });
+                                queue.push({ r: jumpR, c: jumpC, path: newPath });
+                            }
+                        }
+                    }
+                }
+            }
+
+            return moves;
+        }
+
+        function playerHasAnyValidMove(player) {
+            for (let r = 0; r < BOARD_SIZE; r++) {
+                for (let c = 0; c < BOARD_SIZE; c++) {
+                    const p = boardState[r][c];
+                    if (p && p.player === player && !p.stunned) {
+                        if (calculateValidMoves(r, c).length > 0) return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        function clearStunForPlayer(player) {
+            let changed = false;
+            for (let r = 0; r < BOARD_SIZE; r++) {
+                for (let c = 0; c < BOARD_SIZE; c++) {
+                    const p = boardState[r][c];
+                    if (p && p.player === player && p.stunned) {
+                        p.stunned = false;
+                        changed = true;
+                    }
+                }
+            }
+            if (changed) syncStunVisuals();
+        }
+
+        async function playVictoryCutscene(winnerPlayer) {
+            gameOver = true;
+            overrideCamera = true;
+            stopAllBgs();
+            stopWarningBeepLoop();
+            weatherBanner.classList.remove('show');
+            cardP1.classList.remove('active-turn');
+            cardP2.classList.remove('active-turn');
+
+            const loserPlayer = winnerPlayer === 'white' ? 'black' : 'white';
+            let loserKingMesh = null;
+            let loserKingPos = new THREE.Vector3(0, 0.21, 0);
+
+            for (let r = 0; r < BOARD_SIZE; r++) {
+                for (let c = 0; c < BOARD_SIZE; c++) {
+                    const p = boardState[r][c];
+                    if (p && p.type === 'king' && p.player === loserPlayer) {
+                        loserKingMesh = pieceMeshesMap[`${r},${c}`];
+                        if (loserKingMesh) loserKingPos.copy(loserKingMesh.position);
+                        break;
+                    }
+                }
+            }
+
+            const initialCamPos = camera.position.clone();
+            const initialLookAt = new THREE.Vector3(0, 0, 0);
+            const orbitDuration = 1700;
+            const orbitStart = performance.now();
+            const startOrbitAngle = Math.atan2(initialCamPos.x - loserKingPos.x, initialCamPos.z - loserKingPos.z);
+
+            playSfx('rotate');
+
+            await new Promise(resolve => {
+                function orbitTick(now) {
+                    const t = Math.min((now - orbitStart) / orbitDuration, 1);
+                    const ease = 1 - Math.pow(1 - t, 3);
+                    const currentRadius = THREE.MathUtils.lerp(CAM_RADIUS, 3.6, ease);
+                    const currentHeight = THREE.MathUtils.lerp(CAM_HEIGHT, 2.8, ease);
+                    const currentAngle = startOrbitAngle + ease * Math.PI * 1.45;
+
+                    camera.position.x = loserKingPos.x + Math.sin(currentAngle) * currentRadius;
+                    camera.position.z = loserKingPos.z + Math.cos(currentAngle) * currentRadius;
+                    camera.position.y = currentHeight;
+
+                    const lookTarget = new THREE.Vector3().lerpVectors(initialLookAt, loserKingPos, ease);
+                    camera.lookAt(lookTarget);
+
+                    if (t < 1) requestAnimationFrame(orbitTick);
+                    else resolve();
+                }
+                requestAnimationFrame(orbitTick);
+            });
+
+            if (loserKingMesh) {
+                const shardColor = loserPlayer === 'white' ? 0x3b82f6 : 0xef4444;
+                shatterDefeatedKing(loserKingMesh, shardColor);
+            }
+
+            await new Promise(r => setTimeout(r, 1250));
+
+            const returnStartPos = camera.position.clone();
+            const returnDuration = 850;
+            const returnStart = performance.now();
+
+            await new Promise(resolve => {
+                function returnTick(now) {
+                    const t = Math.min((now - returnStart) / returnDuration, 1);
+                    const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+
+                    camera.position.lerpVectors(returnStartPos, initialCamPos, ease);
+                    const lookTarget = new THREE.Vector3().lerpVectors(loserKingPos, initialLookAt, ease);
+                    camera.lookAt(lookTarget);
+
+                    if (t < 1) requestAnimationFrame(returnTick);
+                    else resolve();
+                }
+                requestAnimationFrame(returnTick);
+            });
+
+            await new Promise(r => setTimeout(r, 350));
+            if (playType === 'online') {
+                winnerText.innerText = winnerPlayer === myOnlineColor ? 'Kamu Menang!' : 'Kamu Kalah!';
+            } else {
+                winnerText.innerText = winnerPlayer === 'white' ? 'Player 1 Menang!' : 'Player 2 Menang!';
+            }
+            winnerOverlay.classList.add('show');
+            isAnimating = false;
+        }
+
+        async function advanceTurnAndWeather(playerWhoJustMoved, skipCount = 0) {
+            clearStunForPlayer(playerWhoJustMoved);
+
+            if (weatherState.mode === 'normal') {
+                weatherState.normalMoves++;
+                if (weatherState.normalMoves >= 10) triggerWeatherPhase1();
+            } else if (weatherState.mode === 'phase1') {
+                weatherState.phaseMoves++;
+                if (weatherState.phaseMoves >= 2) triggerWeatherPhase2();
+            } else if (weatherState.mode === 'phase2') {
+                weatherState.phaseMoves++;
+                if (weatherState.phaseMoves >= 2) await executeWeatherHazard();
+            }
+
+            currentTurn = currentTurn === 'white' ? 'black' : 'white';
+
+            // Di mode lokal kamera berputar, di mode online kamera tetap menghadap sisi masing-masing
+            if (playType === 'local') {
+                targetCamAngle = currentTurn === 'white' ? 0 : Math.PI;
+                playSfx('rotate');
+            }
+            updatePlayerProfiles();
+
+            if (!gameOver && !playerHasAnyValidMove(currentTurn)) {
+                if (skipCount >= 3) {
+                    gameOver = true;
+                    stopAllBgs();
+                    stopWarningBeepLoop();
+                    weatherBanner.classList.remove('show');
+                    updatePlayerProfiles();
+                    winnerText.innerText = 'Seri! Tidak Ada Langkah';
+                    winnerOverlay.classList.add('show');
+                    return;
+                }
+
+                const skippedName = currentTurn === 'white' ? 'Player 1' : 'Player 2';
+                showBanner(`💫 ${skippedName} Tidak Punya Langkah! Giliran Dilewati`, '#facc15');
+                await new Promise(r => setTimeout(r, 1300));
+                if (weatherState.mode === 'normal') weatherBanner.classList.remove('show');
+                await advanceTurnAndWeather(currentTurn, skipCount + 1);
+            }
+        }
+
+        async function animateMove3D(fromR, fromC, targetMove, isRemote = false) {
+            if (!isRemote && playType === 'online') {
+                sendNetworkData({ type: 'MOVE', fromR, fromC, targetMove });
+            }
+
+            isAnimating = true;
+            const movingPiece = boardState[fromR][fromC];
+            const mesh = pieceMeshesMap[`${fromR},${fromC}`];
+            const path = targetMove.path;
+
+            selectedPiece = null;
+            validMoves = [];
+            updateMarkers3D();
+
+            const baseY = 0.21;
+            const stepDuration = movingPiece.type === 'king' ? 280 : 190;
+
+            for (let i = 0; i < path.length; i++) {
+                const step = path[i];
+                const startPos = mesh.position.clone();
+                const destWorld = gridToWorld(step.r, step.c);
+                const endPos = new THREE.Vector3(destWorld.x, baseY, destWorld.z);
+
+                playSfx('move');
+
+                await new Promise(resolve => {
+                    const startTime = performance.now();
+
+                    function stepAnim(now) {
+                        const elapsed = now - startTime;
+                        const t = Math.min(elapsed / stepDuration, 1);
+                        const ease = 1 - Math.pow(1 - t, 3);
+
+                        mesh.position.x = THREE.MathUtils.lerp(startPos.x, endPos.x, ease);
+                        mesh.position.z = THREE.MathUtils.lerp(startPos.z, endPos.z, ease);
+
+                        if (movingPiece.type === 'king') {
+                            const jumpHeight = 0.85;
+                            mesh.position.y = baseY + Math.sin(t * Math.PI) * jumpHeight;
+                        } else {
+                            mesh.position.y = baseY;
+                        }
+
+                        if (t < 1) requestAnimationFrame(stepAnim);
+                        else {
+                            mesh.position.copy(endPos);
+                            resolve();
+                        }
+                    }
+                    requestAnimationFrame(stepAnim);
+                });
+
+                if (movingPiece.type === 'king' && i < path.length - 1) {
+                    await new Promise(r => setTimeout(r, 70));
+                }
+            }
+
+            const finalPos = path[path.length - 1];
+            boardState[fromR][fromC] = null;
+            boardState[finalPos.r][finalPos.c] = movingPiece;
+
+            delete pieceMeshesMap[`${fromR},${fromC}`];
+            pieceMeshesMap[`${finalPos.r},${finalPos.c}`] = mesh;
+            mesh.userData.r = finalPos.r;
+            mesh.userData.c = finalPos.c;
+
+            if (movingPiece.type === 'king') {
+                if (movingPiece.player === 'white' && finalPos.r === 0) {
+                    await playVictoryCutscene('white');
+                    return;
+                }
+                if (movingPiece.player === 'black' && finalPos.r === BOARD_SIZE - 1) {
+                    await playVictoryCutscene('black');
+                    return;
+                }
+            }
+
+            await new Promise(r => setTimeout(r, 120));
+            await advanceTurnAndWeather(currentTurn);
+            isAnimating = false;
+        }
+
+        // --- EVENT TOMBOL MENU & LOBBY ---
+        startLocalBtn.addEventListener('click', () => {
+            playType = 'local';
+            modeBadge.innerText = 'LOKAL';
+            nameP1.innerHTML = 'Player 1 <span class="king-badge blue">Raja Biru</span>';
+            nameP2.innerHTML = 'Player 2 <span class="king-badge red">Raja Merah</span>';
+            menuOverlay.classList.add('hidden');
+            gameHud.classList.remove('hidden');
+            startMatchSequence();
+        });
+
+        openOnlineBtn.addEventListener('click', () => {
+            cleanupPeer();
+            lobbyOverlay.classList.add('show');
+        });
+
+        closeLobbyBtn.addEventListener('click', () => {
+            cleanupPeer();
+            lobbyOverlay.classList.remove('show');
+        });
+
+        resetBtn.addEventListener('click', () => {
+            if (isAnimating) return;
+            if (playType === 'online') {
+                sendNetworkData({ type: 'RESET_MATCH' });
+            }
+            startMatchSequence();
+        });
+
+        playAgainBtn.addEventListener('click', () => {
+            if (isAnimating) return;
+            if (playType === 'online') {
+                sendNetworkData({ type: 'RESET_MATCH' });
+            }
+            startMatchSequence();
+        });
+
+        function returnToMainMenu() {
+            if (isAnimating) return;
+            if (playType === 'online') {
+                cleanupPeer();
+                playType = 'local';
+            }
+            gameMode = 'menu';
+            overrideCamera = false;
+            winnerOverlay.classList.remove('show');
+            resetWeatherToNormal();
+            clearBoardPieces();
+            gameHud.classList.add('hidden');
+            menuOverlay.classList.remove('hidden');
+        }
+
+        menuBtn.addEventListener('click', returnToMainMenu);
+        winMenuBtn.addEventListener('click', returnToMainMenu);
+
+        // --- KONTROL SENTUH / KLIK PAPAN ---
+        const raycaster = new THREE.Raycaster();
+        const pointer = new THREE.Vector2();
+
+        renderer.domElement.addEventListener('pointerdown', (e) => {
+            if (gameMode !== 'playing' || gameOver || isAnimating) return;
+
+            // Cegah pemain menggerakkan pion saat bukan gilirannya di mode online
+            if (playType === 'online' && currentTurn !== myOnlineColor) return;
+
+            pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+            pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+
+            raycaster.setFromCamera(pointer, camera);
+
+            const targets = [...piecesGroup.children, ...markersGroup.children, ...tileMeshes];
+            const intersects = raycaster.intersectObjects(targets, false);
+
+            if (intersects.length > 0) {
+                const hit = intersects[0].object;
+                const { r, c } = hit.userData;
+                if (r !== undefined && c !== undefined) handleCellAction(r, c);
+            } else {
+                selectedPiece = null;
+                validMoves = [];
+                updateMarkers3D();
+            }
+        });
+
+        function handleCellAction(r, c) {
+            const clickedPiece = boardState[r][c];
+            const targetMove = validMoves.find(m => m.r === r && m.c === c);
+
+            if (selectedPiece && targetMove) {
+                animateMove3D(selectedPiece.r, selectedPiece.c, targetMove, false);
+                return;
+            }
+
+            if (clickedPiece && clickedPiece.player === currentTurn) {
+                if (clickedPiece.stunned) {
+                    selectedPiece = null;
+                    validMoves = [];
+                    updateMarkers3D();
+                    return;
+                }
+                playSfx('select');
+                selectedPiece = { r, c };
+                validMoves = calculateValidMoves(r, c);
+                updateMarkers3D();
+            } else {
+                selectedPiece = null;
+                validMoves = [];
+                updateMarkers3D();
+            }
+        }
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        const clock = new THREE.Clock();
+        function animate() {
+            requestAnimationFrame(animate);
+
+            const dt = Math.min(clock.getDelta(), 0.1);
+            const elapsed = clock.getElapsedTime();
+
+            scene.background.lerp(targetSkyColor, dt * 3.5);
+            scene.fog.color.copy(scene.background);
+            scene.fog.density += (targetFogDensity - scene.fog.density) * dt * 3.5;
+            hemiLight.intensity += (targetHemiIntensity - hemiLight.intensity) * dt * 3.5;
+            dirLight.intensity += (targetDirIntensity - dirLight.intensity) * dt * 3.5;
+
+            if (rainSystem) {
+                const posAttr = rainSystem.geometry.attributes.position;
+                const isSand = rainSystem.userData.isSand;
+                for (let i = 0; i < posAttr.count; i++) {
+                    if (isSand) {
+                        posAttr.array[i * 3] += dt * 5.5;
+                        posAttr.array[i * 3 + 1] += Math.sin(elapsed * 4 + i) * dt * 0.6;
+                        if (posAttr.array[i * 3] > 9) posAttr.array[i * 3] = -9;
+                    } else {
+                        posAttr.array[i * 3 + 1] -= dt * 16.0;
+                        if (posAttr.array[i * 3 + 1] < 0) posAttr.array[i * 3 + 1] = 14;
+                    }
+                }
+                posAttr.needsUpdate = true;
+            }
+
+            if (weatherState.type === 'thunderstorm' && weatherState.mode !== 'normal') {
+                lightningTimer -= dt;
+                if (lightningTimer <= 0) {
+                    lightningTimer = 2.2 + Math.random() * 2.8;
+                    triggerScreenFlash(0.35);
+                    playSfx('thunderStrike'); 
+                }
+            }
+
+            weatherGroup.children.forEach(child => {
+                if (child.userData.isDangerTile) {
+                    child.material.opacity = 0.4 + Math.abs(Math.sin(elapsed * 6.5)) * 0.5;
+                } else if (child.userData.isMagmaCrack) {
+                    child.material.opacity = 0.55 + Math.sin(elapsed * 4.5) * 0.35;
+                }
+            });
+
+            stunGroup.children.forEach((ring, idx) => {
+                ring.rotation.z = elapsed * 4;
+                ring.position.y = ring.userData.baseY + Math.sin(elapsed * 5 + idx) * 0.04;
+            });
+
+            for (let i = activeParticles.length - 1; i >= 0; i--) {
+                const p = activeParticles[i];
+                p.age += dt;
+                const progress = p.age / p.maxAge;
+
+                if (progress >= 1) {
+                    fxGroup.remove(p.mesh);
+                    if (p.type !== 'dust' && p.type !== 'shard') p.mesh.geometry.dispose();
+                    p.mesh.material.dispose();
+                    activeParticles.splice(i, 1);
+                } else if (p.type === 'bolt') {
+                    p.mesh.material.opacity = 1 - progress;
+                } else if (p.type === 'ring') {
+                    const scale = 1 + progress * 3.8;
+                    p.mesh.scale.set(scale, scale, 1);
+                    p.mesh.material.opacity = (1 - progress) * 0.9;
+                } else if (p.type === 'flashSphere') {
+                    const scale = 1 + progress * 5.5;
+                    p.mesh.scale.set(scale, scale, scale);
+                    p.mesh.material.opacity = 1 - progress;
+                } else if (p.type === 'dust') {
+                    p.mesh.position.x += p.vx * dt;
+                    p.mesh.position.y += p.vy * dt;
+                    p.mesh.position.z += p.vz * dt;
+                    p.vy -= 3.2 * dt;
+                    if (p.mesh.position.y < 0.09) p.mesh.position.y = 0.09;
+                    p.mesh.material.opacity = 1 - progress;
+                    const s = 1 - progress * 0.6;
+                    p.mesh.scale.set(s, s, s);
+                } else if (p.type === 'shard') {
+                    p.mesh.position.x += p.vx * dt;
+                    p.mesh.position.y += p.vy * dt;
+                    p.mesh.position.z += p.vz * dt;
+                    p.vy -= 9.5 * dt;
+                    if (p.mesh.position.y < 0.12) {
+                        p.mesh.position.y = 0.12;
+                        p.vy *= -0.35;
+                        p.vx *= 0.75;
+                        p.vz *= 0.75;
+                    }
+                    p.mesh.rotation.x += p.rx * dt;
+                    p.mesh.rotation.y += p.ry * dt;
+                    p.mesh.rotation.z += p.rz * dt;
+                    if (progress > 0.6) {
+                        const shrink = 1 - ((progress - 0.6) / 0.4);
+                        p.mesh.scale.multiplyScalar(0.95);
+                        p.mesh.material.opacity = shrink;
+                    }
+                }
+            }
+
+            updatePawnGlow(elapsed);
+
+            markersGroup.children.forEach(child => {
+                if (child.userData.type === 'marker') {
+                    const s = 1 + Math.sin(elapsed * 5) * 0.12;
+                    child.scale.set(s, 1, s);
+                }
+            });
+
+            if (gameMode === 'menu') {
+                currentCamAngle += dt * 0.25;
+                updateStandardCamera(currentCamAngle);
+            } else if (!overrideCamera) {
+                while (currentCamAngle > Math.PI * 2) currentCamAngle -= Math.PI * 2;
+                let diff = targetCamAngle - currentCamAngle;
+                if (diff > Math.PI) diff -= Math.PI * 2;
+                if (diff < -Math.PI) diff += Math.PI * 2;
+
+                if (Math.abs(diff) > 0.002) {
+                    currentCamAngle += diff * 0.16;
+                    updateStandardCamera(currentCamAngle);
+                } else {
+                    currentCamAngle = targetCamAngle;
+                    updateStandardCamera(currentCamAngle);
+                }
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        buildBoard3D();
+        animate();
+    </script>
+</body>
+</html>
