@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Raja Pion 3D - Lokal & Mabar Online</title>
+    <title>Pass it - Local & Online Multiplayer</title>
     <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
     <style>
         * {
@@ -14,19 +14,29 @@
 
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: #cbd5e1;
-            color: #0f172a;
+            background-color: #090d16;
+            color: #f1f5f9;
             overflow: hidden;
             user-select: none;
+            touch-action: manipulation;
+            overscroll-behavior: none;
         }
 
         #canvas-container {
-            width: 100vw;
-            height: 100vh;
-            display: block;
+            position: absolute;
+            inset: 0;
+            z-index: 0;
+            overflow: hidden;
         }
 
-        /* --- LAYAR MENU UTAMA --- */
+        #canvas-container canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+
+        /* --- MAIN MENU SCREEN --- */
         .menu-overlay {
             position: absolute;
             inset: 0;
@@ -36,10 +46,10 @@
             justify-content: space-between;
             background: linear-gradient(
                 to bottom,
-                rgba(15, 23, 42, 0.58) 0%,
-                rgba(15, 23, 42, 0) 30%,
-                rgba(15, 23, 42, 0) 68%,
-                rgba(15, 23, 42, 0.72) 100%
+                rgba(9, 13, 22, 0.68) 0%,
+                rgba(9, 13, 22, 0.08) 32%,
+                rgba(9, 13, 22, 0.08) 68%,
+                rgba(9, 13, 22, 0.78) 100%
             );
             z-index: 30;
             transition: opacity 0.4s ease, visibility 0.4s ease;
@@ -58,7 +68,7 @@
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 6px;
+            gap: 8px;
             pointer-events: auto;
         }
 
@@ -66,72 +76,255 @@
             font-size: clamp(2.1rem, 5vw, 3rem);
             font-weight: 900;
             letter-spacing: 3px;
-            color: #fbbf24;
-            text-shadow: 0 4px 16px rgba(15, 23, 42, 0.85);
+            color: #f8fafc;
+            text-shadow: 0 4px 18px rgba(0, 0, 0, 0.75);
         }
 
         .menu-subtitle {
-            font-size: 0.92rem;
-            color: #f8fafc;
-            max-width: 480px;
+            font-size: 0.9rem;
+            color: #cbd5e1;
+            max-width: 520px;
             line-height: 1.45;
-            background: rgba(15, 23, 42, 0.55);
-            backdrop-filter: blur(6px);
-            padding: 8px 16px;
+            background: rgba(15, 23, 42, 0.72);
+            backdrop-filter: blur(10px);
+            padding: 9px 16px;
             border-radius: 12px;
-            border: 1px solid rgba(255, 255, 255, 0.15);
+            border: 1px solid rgba(148, 163, 184, 0.2);
         }
 
         .menu-buttons {
             display: flex;
             flex-wrap: wrap;
             justify-content: center;
-            gap: 14px;
+            gap: 12px;
             pointer-events: auto;
         }
 
         .btn-start {
             pointer-events: auto;
-            background: linear-gradient(135deg, #f59e0b, #ea580c);
-            color: #ffffff;
-            border: 2px solid rgba(255, 255, 255, 0.35);
-            padding: 14px 30px;
-            font-size: 1.05rem;
-            font-weight: 800;
-            letter-spacing: 0.8px;
-            border-radius: 999px;
+            background: rgba(30, 41, 59, 0.9);
+            color: #f8fafc;
+            border: 1px solid rgba(148, 163, 184, 0.3);
+            padding: 13px 26px;
+            font-size: 0.96rem;
+            font-weight: 700;
+            letter-spacing: 0.6px;
+            border-radius: 12px;
             cursor: pointer;
-            box-shadow: 0 10px 28px rgba(15, 23, 42, 0.5);
-            transition: transform 0.15s ease, box-shadow 0.15s ease;
+            backdrop-filter: blur(8px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+            transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
         }
 
         .btn-online {
-            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            background: rgba(30, 58, 138, 0.65);
+            border-color: rgba(96, 165, 250, 0.4);
         }
 
-        .btn-start:hover {
-            transform: translateY(-2px) scale(1.03);
-            box-shadow: 0 14px 32px rgba(15, 23, 42, 0.65);
+        .btn-green {
+            background: rgba(6, 95, 70, 0.7);
+            border-color: rgba(52, 211, 153, 0.4);
         }
 
-        .btn-start:active {
-            transform: scale(0.97);
+        .btn-start:hover:not(:disabled) {
+            transform: translateY(-1px);
+            background: rgba(51, 65, 85, 0.95);
+            border-color: rgba(226, 232, 240, 0.45);
         }
 
-        /* --- MODAL LOBBY ONLINE --- */
+        .btn-online:hover:not(:disabled) {
+            background: rgba(37, 99, 235, 0.75);
+        }
+
+        .btn-green:hover:not(:disabled) {
+            background: rgba(5, 150, 105, 0.8);
+        }
+
+        .btn-start:active:not(:disabled) {
+            transform: scale(0.98);
+        }
+
+        .btn-start:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* --- LOCAL SETUP MODAL --- */
+        .local-setup-overlay {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(2, 6, 23, 0.75);
+            backdrop-filter: blur(8px);
+            z-index: 34;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .local-setup-overlay.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .local-setup-card {
+            background: rgba(15, 23, 42, 0.94);
+            border: 1px solid rgba(148, 163, 184, 0.24);
+            border-radius: 18px;
+            padding: 22px 24px;
+            max-width: 560px;
+            max-height: 100%;
+            overflow-y: auto;
+            width: 100%;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .local-setup-title {
+            font-size: 1.3rem;
+            font-weight: 800;
+            color: #f8fafc;
+            text-align: center;
+        }
+
+        .mode-panels-top {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        /* Panel atas mendukung gambar latar di bagian background panel */
+        .mode-panel {
+            --panel-bg-image: none;
+            position: relative;
+            min-height: 126px;
+            border-radius: 14px;
+            border: 1px solid rgba(148, 163, 184, 0.28);
+            background-color: #1e293b;
+            background-image:
+                linear-gradient(180deg, rgba(15, 23, 42, 0.72) 0%, rgba(15, 23, 42, 0.9) 100%),
+                var(--panel-bg-image);
+            background-size: cover;
+            background-position: center;
+            padding: 15px 14px;
+            text-align: left;
+            color: #f8fafc;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 8px;
+            transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .mode-panel:hover {
+            transform: translateY(-2px);
+            border-color: rgba(226, 232, 240, 0.55);
+        }
+
+        .mode-panel.selected {
+            border-color: #38bdf8;
+            box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.32), 0 10px 24px rgba(0, 0, 0, 0.4);
+        }
+
+        .mode-panel.disaster.selected {
+            border-color: #f59e0b;
+            box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.34), 0 10px 24px rgba(0, 0, 0, 0.4);
+        }
+
+        .mode-panel-name {
+            font-size: 1.05rem;
+            font-weight: 800;
+            letter-spacing: 0.4px;
+            color: #f8fafc;
+        }
+
+        .mode-panel-desc {
+            font-size: 0.8rem;
+            line-height: 1.38;
+            color: #cbd5e1;
+        }
+
+        .matchup-section-bottom {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .matchup-label {
+            font-size: 0.8rem;
+            font-weight: 700;
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
+            color: #94a3b8;
+            text-align: center;
+        }
+
+        .matchup-buttons {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+        }
+
+        .btn-matchup {
+            background: rgba(30, 41, 59, 0.9);
+            color: #f8fafc;
+            border: 1px solid rgba(148, 163, 184, 0.3);
+            padding: 12px 14px;
+            border-radius: 12px;
+            font-size: 0.9rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            transition: all 0.15s ease;
+        }
+
+        .btn-matchup.pvp:hover {
+            background: rgba(37, 99, 235, 0.55);
+            border-color: rgba(96, 165, 250, 0.65);
+            transform: translateY(-1px);
+        }
+
+        .btn-matchup.coming-soon {
+            opacity: 0.55;
+            cursor: not-allowed;
+            background: rgba(15, 23, 42, 0.8);
+            border-style: dashed;
+        }
+
+        .coming-soon-tag {
+            font-size: 0.68rem;
+            font-weight: 800;
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
+            color: #fbbf24;
+        }
+
+        /* --- ONLINE LOBBY & MATCHMAKING MODAL --- */
         .lobby-overlay {
             position: absolute;
             inset: 0;
             display: flex;
             align-items: center;
             justify-content: center;
-            background: rgba(15, 23, 42, 0.65);
-            backdrop-filter: blur(6px);
+            background: rgba(2, 6, 23, 0.72);
+            backdrop-filter: blur(8px);
             z-index: 35;
             opacity: 0;
             visibility: hidden;
             transition: opacity 0.3s ease, visibility 0.3s ease;
             padding: 20px;
+            overflow-y: auto;
         }
 
         .lobby-overlay.show {
@@ -140,72 +333,174 @@
         }
 
         .lobby-card {
-            background: rgba(255, 255, 255, 0.96);
-            border: 3px solid #2563eb;
-            border-radius: 22px;
-            padding: 26px 30px;
+            background: rgba(15, 23, 42, 0.94);
+            border: 1px solid rgba(148, 163, 184, 0.24);
+            border-radius: 18px;
+            padding: 24px 26px;
             max-width: 420px;
+            max-height: 100%;
+            overflow-y: auto;
             width: 100%;
             text-align: center;
-            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
             display: flex;
             flex-direction: column;
             gap: 14px;
+            color: #f1f5f9;
         }
 
         .lobby-title {
-            font-size: 1.45rem;
-            font-weight: 900;
-            color: #0f172a;
+            font-size: 1.35rem;
+            font-weight: 800;
+            color: #f8fafc;
         }
 
-        .lobby-section {
-            background: #f1f5f9;
-            border: 1px solid #cbd5e1;
-            border-radius: 14px;
-            padding: 14px;
+        .user-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(30, 41, 59, 0.7);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            border-radius: 12px;
+            padding: 10px 14px;
+        }
+
+        .user-bar-name {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: #e2e8f0;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-change-name {
+            background: rgba(51, 65, 85, 0.9);
+            color: #f8fafc;
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.15s ease;
+        }
+
+        .btn-change-name:hover {
+            background: rgba(71, 85, 105, 0.95);
+        }
+
+        .lobby-actions-stack {
             display: flex;
             flex-direction: column;
             gap: 10px;
         }
 
+        .lobby-actions-stack .btn-start {
+            width: 100%;
+            padding: 12px 20px;
+            font-size: 0.94rem;
+            border-radius: 12px;
+        }
+
+        .vs-box {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(30, 41, 59, 0.65);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            border-radius: 14px;
+            padding: 16px 14px;
+            gap: 8px;
+        }
+
+        .vs-player {
+            flex: 1;
+            font-size: 0.96rem;
+            font-weight: 800;
+            color: #f8fafc;
+            word-break: break-word;
+        }
+
+        .vs-player.searching {
+            color: #94a3b8;
+            font-style: italic;
+            font-weight: 600;
+            font-size: 0.85rem;
+            animation: pulseText 1.4s infinite ease-in-out;
+        }
+
+        @keyframes pulseText {
+            0%, 100% { opacity: 0.5; }
+            50% { opacity: 1; }
+        }
+
+        .vs-badge {
+            background: rgba(51, 65, 85, 0.95);
+            color: #e2e8f0;
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            font-size: 0.75rem;
+            font-weight: 800;
+            padding: 4px 10px;
+            border-radius: 999px;
+        }
+
         .room-code-box {
-            font-size: 1.6rem;
-            font-weight: 900;
+            font-size: 1.55rem;
+            font-weight: 800;
             letter-spacing: 3px;
-            color: #2563eb;
-            background: #ffffff;
-            padding: 8px 14px;
+            color: #93c5fd;
+            background: rgba(30, 41, 59, 0.8);
+            padding: 10px 14px;
             border-radius: 10px;
-            border: 2px dashed #93c5fd;
+            border: 1px dashed rgba(147, 197, 253, 0.45);
             cursor: pointer;
         }
 
         .room-input {
             width: 100%;
             padding: 11px 14px;
-            font-size: 1.1rem;
-            font-weight: 800;
+            font-size: 1rem;
+            font-weight: 700;
             text-align: center;
-            text-transform: uppercase;
-            letter-spacing: 2px;
-            border: 2px solid #94a3b8;
+            color: #f8fafc;
+            background: rgba(30, 41, 59, 0.85);
+            border: 1px solid rgba(148, 163, 184, 0.3);
             border-radius: 10px;
             outline: none;
         }
 
+        .room-input::placeholder {
+            color: #64748b;
+        }
+
+        .room-input.uppercase {
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
         .room-input:focus {
-            border-color: #2563eb;
+            border-color: #60a5fa;
         }
 
         .lobby-status {
-            font-size: 0.85rem;
-            font-weight: 700;
-            color: #475569;
-            min-height: 20px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: #94a3b8;
+            min-height: 18px;
         }
 
-        /* --- HUD PERTANDINGAN --- */
+        .lobby-view {
+            display: none;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .lobby-view.active {
+            display: flex;
+        }
+
+        /* --- GAME HUD --- */
         .game-hud {
             transition: opacity 0.4s ease, visibility 0.4s ease;
         }
@@ -227,31 +522,35 @@
         }
 
         .btn-mini {
-            background-color: rgba(255, 255, 255, 0.88);
-            backdrop-filter: blur(6px);
-            color: #1e293b;
-            border: 1px solid #cbd5e1;
-            padding: 8px 14px;
-            font-size: 0.85rem;
-            font-weight: 700;
+            background-color: rgba(15, 23, 42, 0.82);
+            backdrop-filter: blur(8px);
+            color: #e2e8f0;
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            padding: 8px 13px;
+            font-size: 0.82rem;
+            font-weight: 600;
             border-radius: 10px;
             cursor: pointer;
-            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
             transition: all 0.15s ease;
         }
 
         .btn-mini:hover {
-            background-color: #ffffff;
-            transform: translateY(-1px);
+            background-color: rgba(30, 41, 59, 0.95);
+            border-color: rgba(148, 163, 184, 0.4);
+            color: #ffffff;
         }
 
         .mode-badge {
-            background-color: rgba(15, 23, 42, 0.8);
-            color: #fbbf24;
-            padding: 7px 12px;
+            background-color: rgba(15, 23, 42, 0.82);
+            backdrop-filter: blur(8px);
+            color: #94a3b8;
+            border: 1px solid rgba(148, 163, 184, 0.18);
+            padding: 7px 11px;
             border-radius: 10px;
-            font-size: 0.8rem;
-            font-weight: 800;
+            font-size: 0.76rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
         }
 
         .weather-banner {
@@ -259,21 +558,21 @@
             top: 16px;
             left: 50%;
             transform: translateX(-50%) translateY(-20px);
-            background-color: rgba(15, 23, 42, 0.85);
-            backdrop-filter: blur(8px);
+            background-color: rgba(15, 23, 42, 0.88);
+            backdrop-filter: blur(10px);
             color: #f8fafc;
-            border: 2px solid #f59e0b;
-            padding: 8px 20px;
-            border-radius: 14px;
-            font-size: 0.9rem;
-            font-weight: 800;
-            letter-spacing: 0.5px;
+            border: 1px solid rgba(245, 158, 11, 0.55);
+            padding: 8px 18px;
+            border-radius: 12px;
+            font-size: 0.86rem;
+            font-weight: 700;
+            letter-spacing: 0.4px;
             z-index: 16;
             opacity: 0;
             pointer-events: none;
             transition: all 0.35s ease;
             text-align: center;
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
         }
 
         .weather-banner.show {
@@ -281,65 +580,72 @@
             transform: translateX(-50%) translateY(0);
         }
 
-        /* --- KARTU PROFIL PLAYER --- */
+        /* --- PLAYER PROFILE CARDS --- */
         .player-card {
             position: absolute;
             display: flex;
             align-items: center;
             gap: 12px;
-            background-color: rgba(255, 255, 255, 0.88);
+            background-color: rgba(15, 23, 42, 0.8);
             backdrop-filter: blur(10px);
-            padding: 12px 18px;
-            border-radius: 16px;
-            border: 3px solid #cbd5e1;
-            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.15);
+            padding: 11px 16px;
+            border-radius: 14px;
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
             z-index: 15;
-            transition: all 0.3s ease;
-            min-width: 215px;
+            transition: all 0.25s ease;
+            min-width: 210px;
         }
 
         .player-card.p1 { bottom: 18px; left: 18px; }
         .player-card.p2 { top: 18px; right: 18px; }
 
         .player-card.active-turn {
-            border-color: #f59e0b;
-            background-color: rgba(255, 255, 255, 0.98);
-            box-shadow: 0 0 22px rgba(245, 158, 11, 0.85), 0 0 42px rgba(251, 191, 36, 0.55);
-            transform: scale(1.04);
+            border-color: rgba(251, 191, 36, 0.85);
+            background-color: rgba(23, 33, 54, 0.94);
+            box-shadow: 0 0 20px rgba(245, 158, 11, 0.28);
         }
 
         .avatar {
-            width: 44px;
-            height: 44px;
-            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-weight: 900;
-            font-size: 1.05rem;
+            font-weight: 800;
+            font-size: 0.95rem;
             flex-shrink: 0;
-            box-shadow: inset 0 -3px 6px rgba(0, 0, 0, 0.25), 0 3px 8px rgba(0, 0, 0, 0.15);
         }
 
-        .avatar.p1-avatar { background: linear-gradient(135deg, #ffffff, #e2e8f0); color: #1e293b; border: 3px solid #2563eb; }
-        .avatar.p2-avatar { background: linear-gradient(135deg, #334155, #0f172a); color: #f8fafc; border: 3px solid #dc2626; }
+        .avatar.p1-avatar {
+            background: rgba(37, 99, 235, 0.2);
+            color: #93c5fd;
+            border: 1px solid rgba(96, 165, 250, 0.45);
+        }
+
+        .avatar.p2-avatar {
+            background: rgba(220, 38, 38, 0.2);
+            color: #fca5a5;
+            border: 1px solid rgba(248, 113, 113, 0.45);
+        }
 
         .player-info { display: flex; flex-direction: column; gap: 3px; }
-        .player-name { font-size: 1rem; font-weight: 800; color: #0f172a; display: flex; align-items: center; gap: 6px; }
-        .king-badge { font-size: 0.72rem; padding: 2px 7px; border-radius: 6px; font-weight: 700; color: #ffffff; }
-        .king-badge.blue { background-color: #2563eb; }
-        .king-badge.red { background-color: #dc2626; }
-        .pawn-count { font-size: 0.85rem; font-weight: 600; color: #475569; }
+        .player-name { font-size: 0.94rem; font-weight: 700; color: #f8fafc; display: flex; align-items: center; gap: 6px; }
+        .king-badge { font-size: 0.68rem; padding: 2px 7px; border-radius: 6px; font-weight: 700; color: #f8fafc; }
+        .king-badge.blue { background-color: rgba(37, 99, 235, 0.45); border: 1px solid rgba(96, 165, 250, 0.35); }
+        .king-badge.red { background-color: rgba(220, 38, 38, 0.45); border: 1px solid rgba(248, 113, 113, 0.35); }
+        .pawn-count { font-size: 0.8rem; font-weight: 500; color: #94a3b8; }
 
-        /* --- LAYAR PENGUMUMAN PEMENANG --- */
+        /* --- WINNER OVERLAY --- */
         .winner-overlay {
             position: absolute;
             inset: 0;
             display: flex;
             align-items: center;
             justify-content: center;
-            background: rgba(15, 23, 42, 0.45);
-            backdrop-filter: blur(4px);
+            background: rgba(2, 6, 23, 0.65);
+            backdrop-filter: blur(6px);
             z-index: 25;
             opacity: 0;
             visibility: hidden;
@@ -350,31 +656,31 @@
         .winner-overlay.show { opacity: 1; visibility: visible; }
 
         .winner-card {
-            background: rgba(255, 255, 255, 0.95);
-            border: 3px solid #f59e0b;
-            border-radius: 22px;
-            padding: 32px 42px;
+            background: rgba(15, 23, 42, 0.95);
+            border: 1px solid rgba(148, 163, 184, 0.28);
+            border-radius: 18px;
+            padding: 28px 34px;
             text-align: center;
-            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
-            max-width: 420px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+            max-width: 400px;
             width: 100%;
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 14px;
-            transform: scale(0.9);
-            transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+            gap: 12px;
+            transform: scale(0.94);
+            transition: transform 0.3s ease;
         }
 
         .winner-overlay.show .winner-card { transform: scale(1); }
-        .winner-label { font-size: 0.9rem; font-weight: 800; letter-spacing: 2px; color: #d97706; text-transform: uppercase; }
-        .winner-name { font-size: 2rem; font-weight: 900; color: #0f172a; }
-        .winner-actions { display: flex; gap: 12px; margin-top: 8px; }
+        .winner-label { font-size: 0.8rem; font-weight: 700; letter-spacing: 2px; color: #94a3b8; text-transform: uppercase; }
+        .winner-name { font-size: 1.8rem; font-weight: 800; color: #f8fafc; }
+        .winner-actions { display: flex; gap: 10px; margin-top: 8px; }
 
         .screen-flash {
             position: absolute;
             inset: 0;
-            background-color: #ffffff;
+            background-color: #e0f2fe;
             opacity: 0;
             pointer-events: none;
             z-index: 22;
@@ -382,12 +688,43 @@
 
         @media (max-width: 600px) {
             .player-card { padding: 9px 12px; min-width: 175px; gap: 8px; }
-            .avatar { width: 36px; height: 36px; font-size: 0.9rem; }
-            .player-name { font-size: 0.9rem; }
-            .pawn-count { font-size: 0.78rem; }
+            .avatar { width: 34px; height: 34px; font-size: 0.85rem; }
+            .player-name { font-size: 0.88rem; }
+            .pawn-count { font-size: 0.75rem; }
             .weather-banner { top: 62px; font-size: 0.8rem; padding: 6px 14px; }
             .menu-overlay { padding: 20px 14px 28px; }
-            .menu-subtitle { font-size: 0.84rem; padding: 6px 12px; }
+            .menu-subtitle { font-size: 0.84rem; padding: 7px 12px; }
+            .mode-panels-top { grid-template-columns: 1fr; }
+            .matchup-buttons { grid-template-columns: 1fr; }
+        }
+
+        @media (orientation: portrait) {
+            .menu-buttons { flex-direction: column; flex-wrap: nowrap; width: 100%; max-width: 340px; }
+            .menu-buttons .btn-start { width: 100%; }
+
+            .mini-controls { top: 12px; left: 12px; right: 12px; }
+            .mode-badge { margin-left: auto; }
+
+            .player-card {
+                left: 0;
+                right: 0;
+                margin-left: auto;
+                margin-right: auto;
+                width: max-content;
+                max-width: calc(100% - 24px);
+            }
+            .player-card.p2 { top: 58px; right: 0; left: 0; }
+            .player-card.p1 { bottom: 20px; left: 0; right: 0; }
+            .player-info { min-width: 0; }
+            .player-name { flex-wrap: wrap; word-break: break-word; }
+
+            .weather-banner { top: 138px; width: max-content; max-width: 90vw; }
+
+            .winner-card { padding: 24px 20px; }
+            .winner-actions { flex-direction: column; width: 100%; }
+            .winner-actions .btn-start, .winner-actions .btn-mini { width: 100%; }
+
+            .lobby-card { padding: 22px 18px; }
         }
     </style>
     <script type="importmap">
@@ -402,78 +739,166 @@
 
     <div class="screen-flash" id="screen-flash"></div>
 
-    <!-- MENU UTAMA -->
+    <!-- MAIN MENU -->
     <div class="menu-overlay" id="menu-overlay">
         <div class="menu-header">
-            <div class="menu-title">RAJA PION</div>
+            <div class="menu-title">PASS IT</div>
             <p class="menu-subtitle">
-                Susun 6 pionmu sebagai jembatan lompatan berantai untuk mengantar <b>Raja Pion</b> menembus garis lawan, sambil mewaspadai badai cuaca!
+                Arrange your 8 pawns as stepping stones to guide your <b>King Pawn</b> across the enemy line! Align 2 of your own pawns to unleash a <b>Double Jump</b>.
             </p>
         </div>
         <div class="menu-buttons">
-            <button class="btn-start" id="start-local-btn">MAIN LOKAL (1 LAYAR)</button>
-            <button class="btn-start btn-online" id="open-online-btn">MABAR ONLINE</button>
+            <button class="btn-start" id="start-local-btn">LOCAL PLAY</button>
+            <button class="btn-start btn-online" id="open-online-btn">ONLINE MULTIPLAYER</button>
         </div>
     </div>
 
-    <!-- MODAL LOBBY ONLINE -->
+    <!-- LOCAL PLAY MODE & MATCHUP MODAL -->
+    <div class="local-setup-overlay" id="local-setup-overlay">
+        <div class="local-setup-card">
+            <div class="local-setup-title">Local Play</div>
+
+            <!-- 2 PANEL ATAS: CLASSIC & DISASTER MODE (MENDUKUNG GAMBAR BACKGROUND PANEL) -->
+            <div class="mode-panels-top">
+                <button
+                    type="button"
+                    class="mode-panel classic selected"
+                    id="panel-classic-mode"
+                    style="--panel-bg-image: none;"
+                >
+                    <div class="mode-panel-name">Classic</div>
+                    <div class="mode-panel-desc">Tactical duel with 8 pawns, King double jumps, and no weather hazards.</div>
+                </button>
+
+                <button
+                    type="button"
+                    class="mode-panel disaster"
+                    id="panel-disaster-mode"
+                    style="--panel-bg-image: none;"
+                >
+                    <div class="mode-panel-name">Disaster Mode</div>
+                    <div class="mode-panel-desc">Includes extreme weather events: thunderstorms, earthquakes, and magma eruptions.</div>
+                </button>
+            </div>
+
+            <!-- BAGIAN BAWAH: PLAYER VS PLAYER / PLAYER VS COMPUTER (COMING SOON) -->
+            <div class="matchup-section-bottom">
+                <div class="matchup-label">Select Match Type</div>
+                <div class="matchup-buttons">
+                    <button type="button" class="btn-matchup pvp" id="start-pvp-btn">
+                        <span>Player vs Player</span>
+                    </button>
+                    <button type="button" class="btn-matchup coming-soon" id="start-pvc-btn" disabled aria-disabled="true">
+                        <span>Player vs Computer</span>
+                        <span class="coming-soon-tag">Coming Soon</span>
+                    </button>
+                </div>
+            </div>
+
+            <button type="button" class="btn-mini" id="close-local-setup-btn" style="align-self: center;">Back to Main Menu</button>
+        </div>
+    </div>
+
+    <!-- ONLINE LOBBY MODAL -->
     <div class="lobby-overlay" id="lobby-overlay">
         <div class="lobby-card">
-            <div class="lobby-title">Mabar Online (P2P)</div>
+            <div class="lobby-title">Online Multiplayer</div>
 
-            <div class="lobby-section">
-                <div style="font-size: 0.85rem; font-weight: 700; color: #334155;">1. Buat Room (Sebagai Player 1 - Biru)</div>
-                <button class="btn-start" id="create-room-btn" style="padding: 10px 20px; font-size: 0.95rem;">Buat Kode Room</button>
-                <div class="room-code-box" id="my-room-code" style="display: none;" title="Klik untuk salin kode">----</div>
+            <!-- VIEW 1: SET USERNAME -->
+            <div class="lobby-view" id="view-username">
+                <p style="font-size: 0.88rem; color: #94a3b8; font-weight: 500;">Choose a display name before playing online:</p>
+                <input type="text" class="room-input" id="username-input" placeholder="Enter your name" maxlength="14">
+                <button class="btn-start btn-online" id="save-username-btn" style="width: 100%; border-radius: 10px; padding: 11px;">Continue</button>
+                <button class="btn-mini" id="cancel-username-btn" style="align-self: center;">Back to Main Menu</button>
             </div>
 
-            <div class="lobby-section">
-                <div style="font-size: 0.85rem; font-weight: 700; color: #334155;">2. Gabung Room (Sebagai Player 2 - Merah)</div>
-                <input type="text" class="room-input" id="join-code-input" placeholder="MASUKKAN KODE" maxlength="8">
-                <button class="btn-start btn-online" id="join-room-btn" style="padding: 10px 20px; font-size: 0.95rem;">Gabung Sekarang</button>
+            <!-- VIEW 2: ONLINE HUB -->
+            <div class="lobby-view" id="view-online-hub">
+                <div class="user-bar">
+                    <div class="user-bar-name"><span id="display-username">Player</span></div>
+                    <button class="btn-change-name" id="change-name-btn">Change Name</button>
+                </div>
+
+                <div class="lobby-actions-stack">
+                    <button class="btn-start btn-green" id="quick-join-btn">Quick Join</button>
+                    <button class="btn-start btn-online" id="create-room-btn">Create Room</button>
+                    <button class="btn-start" id="open-join-room-btn">Join Room</button>
+                </div>
+
+                <button class="btn-mini" id="close-lobby-btn" style="align-self: center; margin-top: 4px;">Back to Main Menu</button>
             </div>
 
-            <div class="lobby-status" id="lobby-status">Pilih buat room atau masukkan kode temanmu.</div>
+            <!-- VIEW 3: QUICK JOIN MATCHMAKING -->
+            <div class="lobby-view" id="view-quick-match">
+                <div style="font-size: 0.86rem; font-weight: 700; color: #6ee7b7;">Quick Matchmaking</div>
+                <div class="vs-box">
+                    <div class="vs-player" id="qm-self-name">You</div>
+                    <div class="vs-badge">VS</div>
+                    <div class="vs-player searching" id="qm-opponent-name">...searching for opponent...</div>
+                </div>
+                <div class="lobby-status" id="qm-status">Looking for an open match...</div>
+                <button class="btn-mini" id="cancel-qm-btn" style="align-self: center;">Cancel</button>
+            </div>
 
-            <button class="btn-mini" id="close-lobby-btn" style="align-self: center;">Batal / Kembali</button>
+            <!-- VIEW 4: CREATE ROOM WAITING -->
+            <div class="lobby-view" id="view-create-room">
+                <div style="font-size: 0.84rem; font-weight: 600; color: #94a3b8;">Share this Room Code with your friend:</div>
+                <div class="room-code-box" id="my-room-code" title="Click to copy code">-----</div>
+                <div class="vs-box">
+                    <div class="vs-player" id="cr-self-name">You</div>
+                    <div class="vs-badge">VS</div>
+                    <div class="vs-player searching" id="cr-opponent-name">...searching for opponent...</div>
+                </div>
+                <div class="lobby-status" id="cr-status">Waiting for opponent to join...</div>
+                <button class="btn-mini" id="cancel-cr-btn" style="align-self: center;">Cancel</button>
+            </div>
+
+            <!-- VIEW 5: JOIN ROOM INPUT -->
+            <div class="lobby-view" id="view-join-room">
+                <div style="font-size: 0.86rem; font-weight: 600; color: #94a3b8;">Enter your friend's Room Code:</div>
+                <input type="text" class="room-input uppercase" id="join-code-input" placeholder="ROOM CODE" maxlength="8">
+                <button class="btn-start btn-online" id="join-room-btn" style="width: 100%; border-radius: 10px; padding: 11px;">Join Now</button>
+                <div class="lobby-status" id="jr-status">Enter the 5-character code from the host.</div>
+                <button class="btn-mini" id="cancel-jr-btn" style="align-self: center;">Back</button>
+            </div>
         </div>
     </div>
 
-    <!-- HUD PERTANDINGAN -->
+    <!-- MATCH HUD -->
     <div class="game-hud hidden" id="game-hud">
         <div class="mini-controls">
-            <button class="btn-mini" id="reset-btn">Ulangi</button>
+            <button class="btn-mini" id="reset-btn">Restart</button>
             <button class="btn-mini" id="menu-btn">Menu</button>
-            <span class="mode-badge" id="mode-badge">LOKAL</span>
+            <span class="mode-badge" id="mode-badge">LOCAL · CLASSIC</span>
         </div>
 
-        <div class="weather-banner" id="weather-banner">⚡ BADAI PETIR - FASE 1</div>
+        <div class="weather-banner" id="weather-banner">THUNDERSTORM - PHASE 1</div>
 
         <div class="player-card p2" id="card-p2">
             <div class="avatar p2-avatar">P2</div>
             <div class="player-info">
-                <div class="player-name" id="name-p2">Player 2 <span class="king-badge red">Raja Merah</span></div>
-                <div class="pawn-count" id="count-p2">Pion: 6</div>
+                <div class="player-name" id="name-p2">Player 2 <span class="king-badge red">Red King</span></div>
+                <div class="pawn-count" id="count-p2">Pawns: 8</div>
             </div>
         </div>
 
         <div class="player-card p1" id="card-p1">
             <div class="avatar p1-avatar">P1</div>
             <div class="player-info">
-                <div class="player-name" id="name-p1">Player 1 <span class="king-badge blue">Raja Biru</span></div>
-                <div class="pawn-count" id="count-p1">Pion: 6</div>
+                <div class="player-name" id="name-p1">Player 1 <span class="king-badge blue">Blue King</span></div>
+                <div class="pawn-count" id="count-p1">Pawns: 8</div>
             </div>
         </div>
     </div>
 
-    <!-- MODAL PENGUMUMAN PEMENANG -->
+    <!-- WINNER ANNOUNCEMENT MODAL -->
     <div class="winner-overlay" id="winner-overlay">
         <div class="winner-card">
-            <div class="winner-label">Pertandingan Selesai</div>
-            <div class="winner-name" id="winner-text">Player 1 Menang!</div>
+            <div class="winner-label">Match Over</div>
+            <div class="winner-name" id="winner-text">Player 1 Wins!</div>
             <div class="winner-actions">
-                <button class="btn-start" id="play-again-btn" style="padding: 11px 24px; font-size: 1rem;">Main Lagi</button>
-                <button class="btn-mini" id="win-menu-btn" style="padding: 11px 20px; font-size: 0.95rem;">Menu Utama</button>
+                <button class="btn-start" id="play-again-btn" style="padding: 10px 22px; font-size: 0.92rem; border-radius: 10px;">Play Again</button>
+                <button class="btn-mini" id="win-menu-btn" style="padding: 10px 18px; font-size: 0.88rem;">Main Menu</button>
             </div>
         </div>
     </div>
@@ -483,7 +908,13 @@
     <script type="module">
         import * as THREE from 'three';
 
-        // --- MANAJEMEN AUDIO ---
+        // --- LOCAL PANEL BACKGROUND IMAGES (OPSIONAL: ISI URL / DATA URI GAMBAR) ---
+        const LOCAL_PANEL_BACKGROUNDS = {
+            classic: 'classic-bg.png',
+            disaster: 'disaster-bg.png'
+        };
+
+        // --- AUDIO MANAGEMENT ---
         const sfx = {
             select: new Audio('select.mp3'),
             move: new Audio('move.mp3'),
@@ -495,12 +926,17 @@
         };
 
         const bgs = {
+            match: new Audio('bgs_match.mp3'),
             thunderstorm: new Audio('bgs_thunderstorm.mp3'),
             earthquake: new Audio('bgs_earthquake.mp3'),
             eruption: new Audio('bgs_eruption.mp3')
         };
 
         Object.values(bgs).forEach(audio => { audio.loop = true; });
+        bgs.match.volume = 0.45;
+        bgs.thunderstorm.volume = 0.85;
+        bgs.earthquake.volume = 0.85;
+        bgs.eruption.volume = 0.85;
 
         function playSfx(name) {
             if (sfx[name]) {
@@ -509,19 +945,36 @@
             }
         }
 
-        function playBgs(type) {
-            stopAllBgs();
+        function playMatchBgs() {
+            if (bgs.match.paused) {
+                bgs.match.currentTime = 0;
+                bgs.match.play().catch(() => {});
+            }
+        }
+
+        function stopMatchBgs() {
+            bgs.match.pause();
+            bgs.match.currentTime = 0;
+        }
+
+        function playWeatherBgs(type) {
+            stopWeatherBgs();
             if (bgs[type]) {
                 bgs[type].currentTime = 0;
                 bgs[type].play().catch(() => {});
             }
         }
 
-        function stopAllBgs() {
-            Object.values(bgs).forEach(audio => {
-                audio.pause();
-                audio.currentTime = 0;
+        function stopWeatherBgs() {
+            ['thunderstorm', 'earthquake', 'eruption'].forEach(key => {
+                bgs[key].pause();
+                bgs[key].currentTime = 0;
             });
+        }
+
+        function stopAllBgs() {
+            stopMatchBgs();
+            stopWeatherBgs();
         }
 
         let warningInterval = null;
@@ -539,20 +992,26 @@
             }
         }
 
-        // --- VARIABEL JARINGAN ONLINE (PEERJS) ---
-        let playType = 'local'; // 'local' atau 'online'
+        // --- ONLINE NETWORKING VARIABLES (PEERJS) ---
+        let playType = 'local';
         let peer = null;
         let conn = null;
         let isHost = false;
-        let myOnlineColor = 'white'; // Host = 'white' (P1), Guest = 'black' (P2)
+        let myOnlineColor = 'white';
         let pendingHazardResolve = null;
 
-        // --- KONSTANTA GAME ---
+        let myUsername = localStorage.getItem('rajapion_username') || '';
+        let opponentUsername = 'Opponent';
+        let isQuickMatchFlow = false;
+
+        // --- GAME CONSTANTS ---
         const BOARD_SIZE = 9;
         const TILE_SIZE = 1.2;
         const BOARD_OFFSET = (BOARD_SIZE - 1) * TILE_SIZE / 2;
 
         let gameMode = 'menu';
+        let selectedLocalMode = 'classic'; // 'classic' | 'disaster'
+        let disasterModeActive = false; // Hanya aktif saat Local Play memilih Disaster Mode
         let boardState = [];
         let currentTurn = 'white';
         let selectedPiece = null;
@@ -576,9 +1035,25 @@
         let cameraShakeIntensity = 0;
         let lightningTimer = 0;
 
+        function getViewportSize() {
+            const w = container.clientWidth || window.innerWidth;
+            const h = container.clientHeight || window.innerHeight;
+            return { w, h };
+        }
+
+        let camScaleCurrent = 1;
+        let camScaleGame = 1;
+        let camScaleMenu = 1;
+
         // DOM Elements
         const container = document.getElementById('canvas-container');
         const menuOverlay = document.getElementById('menu-overlay');
+        const localSetupOverlay = document.getElementById('local-setup-overlay');
+        const panelClassicMode = document.getElementById('panel-classic-mode');
+        const panelDisasterMode = document.getElementById('panel-disaster-mode');
+        const startPvpBtn = document.getElementById('start-pvp-btn');
+        const closeLocalSetupBtn = document.getElementById('close-local-setup-btn');
+
         const lobbyOverlay = document.getElementById('lobby-overlay');
         const gameHud = document.getElementById('game-hud');
         const weatherBanner = document.getElementById('weather-banner');
@@ -593,21 +1068,124 @@
         const screenFlash = document.getElementById('screen-flash');
         const modeBadge = document.getElementById('mode-badge');
 
+        // Lobby Views & Controls
+        const viewUsername = document.getElementById('view-username');
+        const viewOnlineHub = document.getElementById('view-online-hub');
+        const viewQuickMatch = document.getElementById('view-quick-match');
+        const viewCreateRoom = document.getElementById('view-create-room');
+        const viewJoinRoom = document.getElementById('view-join-room');
+
+        const usernameInput = document.getElementById('username-input');
+        const saveUsernameBtn = document.getElementById('save-username-btn');
+        const cancelUsernameBtn = document.getElementById('cancel-username-btn');
+        const displayUsername = document.getElementById('display-username');
+        const changeNameBtn = document.getElementById('change-name-btn');
+
+        const quickJoinBtn = document.getElementById('quick-join-btn');
+        const createRoomBtn = document.getElementById('create-room-btn');
+        const openJoinRoomBtn = document.getElementById('open-join-room-btn');
+        const closeLobbyBtn = document.getElementById('close-lobby-btn');
+
+        const qmSelfName = document.getElementById('qm-self-name');
+        const qmOpponentName = document.getElementById('qm-opponent-name');
+        const qmStatus = document.getElementById('qm-status');
+        const cancelQmBtn = document.getElementById('cancel-qm-btn');
+
+        const myRoomCodeBox = document.getElementById('my-room-code');
+        const crSelfName = document.getElementById('cr-self-name');
+        const crOpponentName = document.getElementById('cr-opponent-name');
+        const crStatus = document.getElementById('cr-status');
+        const cancelCrBtn = document.getElementById('cancel-cr-btn');
+
+        const joinCodeInput = document.getElementById('join-code-input');
+        const joinRoomBtn = document.getElementById('join-room-btn');
+        const jrStatus = document.getElementById('jr-status');
+        const cancelJrBtn = document.getElementById('cancel-jr-btn');
+
         const startLocalBtn = document.getElementById('start-local-btn');
         const openOnlineBtn = document.getElementById('open-online-btn');
-        const createRoomBtn = document.getElementById('create-room-btn');
-        const joinRoomBtn = document.getElementById('join-room-btn');
-        const closeLobbyBtn = document.getElementById('close-lobby-btn');
-        const myRoomCodeBox = document.getElementById('my-room-code');
-        const joinCodeInput = document.getElementById('join-code-input');
-        const lobbyStatus = document.getElementById('lobby-status');
-
         const resetBtn = document.getElementById('reset-btn');
         const menuBtn = document.getElementById('menu-btn');
         const playAgainBtn = document.getElementById('play-again-btn');
         const winMenuBtn = document.getElementById('win-menu-btn');
 
-        // --- LOGIKA PEERJS (MABAR ONLINE) ---
+        function applyLocalPanelBackgrounds() {
+            panelClassicMode.style.setProperty(
+                '--panel-bg-image',
+                LOCAL_PANEL_BACKGROUNDS.classic ? `url("${LOCAL_PANEL_BACKGROUNDS.classic}")` : 'none'
+            );
+            panelDisasterMode.style.setProperty(
+                '--panel-bg-image',
+                LOCAL_PANEL_BACKGROUNDS.disaster ? `url("${LOCAL_PANEL_BACKGROUNDS.disaster}")` : 'none'
+            );
+        }
+        applyLocalPanelBackgrounds();
+
+        function selectLocalMode(mode) {
+            selectedLocalMode = mode;
+            panelClassicMode.classList.toggle('selected', mode === 'classic');
+            panelDisasterMode.classList.toggle('selected', mode === 'disaster');
+        }
+
+        panelClassicMode.addEventListener('click', () => selectLocalMode('classic'));
+        panelDisasterMode.addEventListener('click', () => selectLocalMode('disaster'));
+
+        closeLocalSetupBtn.addEventListener('click', () => {
+            localSetupOverlay.classList.remove('show');
+        });
+
+        startPvpBtn.addEventListener('click', () => {
+            playType = 'local';
+            disasterModeActive = selectedLocalMode === 'disaster';
+            modeBadge.innerText = disasterModeActive ? 'LOCAL · DISASTER' : 'LOCAL · CLASSIC';
+            nameP1.innerHTML = 'Player 1 <span class="king-badge blue">Blue King</span>';
+            nameP2.innerHTML = 'Player 2 <span class="king-badge red">Red King</span>';
+            localSetupOverlay.classList.remove('show');
+            menuOverlay.classList.add('hidden');
+            gameHud.classList.remove('hidden');
+            startMatchSequence();
+        });
+
+        // --- LOBBY VIEW SWITCHER ---
+        function setLobbyView(viewEl) {
+            [viewUsername, viewOnlineHub, viewQuickMatch, viewCreateRoom, viewJoinRoom].forEach(v => {
+                v.classList.remove('active');
+            });
+            viewEl.classList.add('active');
+        }
+
+        function openOnlineHub() {
+            displayUsername.innerText = myUsername;
+            setLobbyView(viewOnlineHub);
+        }
+
+        saveUsernameBtn.addEventListener('click', () => {
+            const val = usernameInput.value.trim();
+            if (!val) return;
+            myUsername = val;
+            localStorage.setItem('rajapion_username', myUsername);
+            openOnlineHub();
+        });
+
+        usernameInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') saveUsernameBtn.click();
+        });
+
+        cancelUsernameBtn.addEventListener('click', () => {
+            if (myUsername) {
+                openOnlineHub();
+            } else {
+                lobbyOverlay.classList.remove('show');
+            }
+        });
+
+        changeNameBtn.addEventListener('click', () => {
+            usernameInput.value = myUsername;
+            setLobbyView(viewUsername);
+            setTimeout(() => usernameInput.focus(), 50);
+        });
+
+        // --- PEERJS ONLINE LOGIC (KHUSUS CLASSIC MODE) ---
         function generateShortCode() {
             const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
             let code = '';
@@ -627,10 +1205,10 @@
                 peer = null;
             }
             isHost = false;
-            myRoomCodeBox.style.display = 'none';
+            isQuickMatchFlow = false;
             createRoomBtn.disabled = false;
             joinRoomBtn.disabled = false;
-            lobbyStatus.innerText = 'Pilih buat room atau masukkan kode temanmu.';
+            quickJoinBtn.disabled = false;
         }
 
         function sendNetworkData(payload) {
@@ -639,69 +1217,155 @@
             }
         }
 
+        function enterOnlineMatch() {
+            disasterModeActive = false; // Multiplayer hanya mode Classic
+            lobbyOverlay.classList.remove('show');
+            menuOverlay.classList.add('hidden');
+            gameHud.classList.remove('hidden');
+
+            if (isHost) {
+                myOnlineColor = 'white';
+                modeBadge.innerText = 'ONLINE · CLASSIC';
+                nameP1.innerHTML = `${myUsername} <span class="king-badge blue">Blue King</span>`;
+                nameP2.innerHTML = `${opponentUsername} <span class="king-badge red">Red King</span>`;
+                sendNetworkData({ type: 'START_MATCH' });
+                startMatchSequence();
+            } else {
+                myOnlineColor = 'black';
+                modeBadge.innerText = 'ONLINE · CLASSIC';
+                nameP1.innerHTML = `${opponentUsername} <span class="king-badge blue">Blue King</span>`;
+                nameP2.innerHTML = `${myUsername} <span class="king-badge red">Red King</span>`;
+            }
+        }
+
         function setupConnectionHandlers(connection) {
             conn = connection;
 
             conn.on('open', () => {
                 playType = 'online';
-                lobbyOverlay.classList.remove('show');
-                menuOverlay.classList.add('hidden');
-                gameHud.classList.remove('hidden');
-
-                if (isHost) {
-                    myOnlineColor = 'white';
-                    modeBadge.innerText = 'ONLINE (P1 - BIRU)';
-                    nameP1.innerHTML = 'Kamu (P1) <span class="king-badge blue">Raja Biru</span>';
-                    nameP2.innerHTML = 'Lawan (P2) <span class="king-badge red">Raja Merah</span>';
-                    sendNetworkData({ type: 'START_MATCH' });
-                    startMatchSequence();
-                } else {
-                    myOnlineColor = 'black';
-                    modeBadge.innerText = 'ONLINE (P2 - MERAH)';
-                    nameP1.innerHTML = 'Lawan (P1) <span class="king-badge blue">Raja Biru</span>';
-                    nameP2.innerHTML = 'Kamu (P2) <span class="king-badge red">Raja Merah</span>';
-                }
+                disasterModeActive = false;
+                conn.send({ type: 'HELLO', username: myUsername });
             });
 
             conn.on('data', async (data) => {
-                if (data.type === 'START_MATCH' || data.type === 'RESET_MATCH') {
+                if (data.type === 'HELLO') {
+                    opponentUsername = data.username || 'Opponent';
+                    if (isQuickMatchFlow) {
+                        qmOpponentName.innerText = opponentUsername;
+                        qmOpponentName.classList.remove('searching');
+                        qmStatus.innerText = 'Opponent found! Starting Classic match...';
+                        setTimeout(() => {
+                            if (isHost) enterOnlineMatch();
+                        }, 1100);
+                    } else if (isHost) {
+                        crOpponentName.innerText = opponentUsername;
+                        crOpponentName.classList.remove('searching');
+                        crStatus.innerText = 'Opponent joined! Starting Classic match...';
+                        setTimeout(() => {
+                            enterOnlineMatch();
+                        }, 1100);
+                    } else {
+                        enterOnlineMatch();
+                    }
+                } else if (data.type === 'START_MATCH' || data.type === 'RESET_MATCH') {
+                    disasterModeActive = false;
                     startMatchSequence();
                 } else if (data.type === 'MOVE') {
                     await animateMove3D(data.fromR, data.fromC, data.targetMove, true);
-                } else if (data.type === 'WEATHER_PHASE1') {
-                    applyWeatherPhase1(data.weatherType);
-                } else if (data.type === 'WEATHER_PHASE2') {
-                    applyWeatherPhase2(data.dangerTiles);
-                } else if (data.type === 'WEATHER_EXECUTE') {
-                    await runWeatherHazardVisualsAndDamage(data.dangerTiles);
-                    if (pendingHazardResolve) {
-                        pendingHazardResolve();
-                        pendingHazardResolve = null;
-                    }
                 }
             });
 
             conn.on('close', () => {
                 if (playType === 'online' && gameMode === 'playing') {
-                    alert('Koneksi dengan lawan terputus!');
+                    alert('Connection to opponent lost!');
                     returnToMainMenu();
                 }
             });
         }
 
+        // QUICK JOIN
+        quickJoinBtn.addEventListener('click', () => {
+            cleanupPeer();
+            isQuickMatchFlow = true;
+            setLobbyView(viewQuickMatch);
+            qmSelfName.innerText = myUsername;
+            qmOpponentName.innerText = '...searching for opponent...';
+            qmOpponentName.classList.add('searching');
+            qmStatus.innerText = 'Searching public matchmaking queue (Classic)...';
+
+            const SLOTS = ['RAJAPION-QM-1', 'RAJAPION-QM-2', 'RAJAPION-QM-3'];
+            let slotIndex = 0;
+
+            function tryConnectOrHostSlot() {
+                if (!isQuickMatchFlow) return;
+                const slotId = SLOTS[slotIndex];
+
+                const tempPeer = new Peer(slotId);
+
+                tempPeer.on('open', () => {
+                    peer = tempPeer;
+                    isHost = true;
+                    qmStatus.innerText = 'Waiting for another player to Quick Join...';
+                    peer.on('connection', (incomingConn) => {
+                        setupConnectionHandlers(incomingConn);
+                    });
+                });
+
+                tempPeer.on('error', (err) => {
+                    tempPeer.destroy();
+                    if (!isQuickMatchFlow) return;
+
+                    if (err.type === 'unavailable-id') {
+                        isHost = false;
+                        peer = new Peer();
+                        peer.on('open', () => {
+                            const outgoingConn = peer.connect(slotId, { reliable: true });
+                            let connected = false;
+
+                            outgoingConn.on('open', () => {
+                                connected = true;
+                                setupConnectionHandlers(outgoingConn);
+                            });
+
+                            setTimeout(() => {
+                                if (!connected && isQuickMatchFlow) {
+                                    peer.destroy();
+                                    slotIndex = (slotIndex + 1) % SLOTS.length;
+                                    tryConnectOrHostSlot();
+                                }
+                            }, 2500);
+                        });
+                    } else {
+                        qmStatus.innerText = 'Network error: ' + err.type;
+                    }
+                });
+            }
+
+            tryConnectOrHostSlot();
+        });
+
+        cancelQmBtn.addEventListener('click', () => {
+            cleanupPeer();
+            openOnlineHub();
+        });
+
+        // CREATE ROOM
         createRoomBtn.addEventListener('click', () => {
             cleanupPeer();
             isHost = true;
-            createRoomBtn.disabled = true;
-            lobbyStatus.innerText = 'Membuat room...';
+            setLobbyView(viewCreateRoom);
+            crSelfName.innerText = myUsername;
+            crOpponentName.innerText = '...searching for opponent...';
+            crOpponentName.classList.add('searching');
+            myRoomCodeBox.innerText = '.....';
+            crStatus.innerText = 'Generating Classic room code...';
 
             const shortCode = generateShortCode();
             peer = new Peer('RAJAPION-' + shortCode);
 
             peer.on('open', () => {
                 myRoomCodeBox.innerText = shortCode;
-                myRoomCodeBox.style.display = 'block';
-                lobbyStatus.innerText = 'Bagikan kode di atas ke temanmu. Menunggu lawan...';
+                crStatus.innerText = 'Share the code above. Waiting for opponent...';
             });
 
             peer.on('connection', (incomingConn) => {
@@ -709,27 +1373,48 @@
             });
 
             peer.on('error', (err) => {
-                lobbyStatus.innerText = 'Gagal membuat room: ' + err.type;
-                createRoomBtn.disabled = false;
+                crStatus.innerText = 'Failed to create room: ' + err.type;
             });
         });
 
         myRoomCodeBox.addEventListener('click', () => {
-            navigator.clipboard?.writeText(myRoomCodeBox.innerText);
-            lobbyStatus.innerText = 'Kode ' + myRoomCodeBox.innerText + ' disalin! Menunggu lawan...';
+            const code = myRoomCodeBox.innerText;
+            if (code && code !== '.....') {
+                navigator.clipboard?.writeText(code);
+                crStatus.innerText = 'Copied code ' + code + '! Waiting for opponent...';
+            }
+        });
+
+        cancelCrBtn.addEventListener('click', () => {
+            cleanupPeer();
+            openOnlineHub();
+        });
+
+        // JOIN ROOM
+        openJoinRoomBtn.addEventListener('click', () => {
+            cleanupPeer();
+            joinCodeInput.value = '';
+            jrStatus.innerText = 'Enter the 5-character code from the host.';
+            setLobbyView(viewJoinRoom);
+            setTimeout(() => joinCodeInput.focus(), 50);
+        });
+
+        cancelJrBtn.addEventListener('click', () => {
+            cleanupPeer();
+            openOnlineHub();
         });
 
         joinRoomBtn.addEventListener('click', () => {
             const rawCode = joinCodeInput.value.trim().toUpperCase();
             if (!rawCode) {
-                lobbyStatus.innerText = 'Masukkan kode room terlebih dahulu!';
+                jrStatus.innerText = 'Please enter a room code first!';
                 return;
             }
 
             cleanupPeer();
             isHost = false;
             joinRoomBtn.disabled = true;
-            lobbyStatus.innerText = 'Menghubungkan ke room ' + rawCode + '...';
+            jrStatus.innerText = 'Connecting to room ' + rawCode + '...';
 
             peer = new Peer();
             peer.on('open', () => {
@@ -738,12 +1423,12 @@
             });
 
             peer.on('error', () => {
-                lobbyStatus.innerText = 'Room tidak ditemukan atau kode salah.';
+                jrStatus.innerText = 'Room not found or invalid code.';
                 joinRoomBtn.disabled = false;
             });
         });
 
-        // --- SETUP THREE.JS ---
+        // --- THREE.JS SETUP ---
         const scene = new THREE.Scene();
         const SKY_NORMAL = new THREE.Color(0xdbeafe);
         const SKY_THUNDER = new THREE.Color(0x1e293b);
@@ -758,23 +1443,67 @@
         scene.background = SKY_NORMAL.clone();
         scene.fog = new THREE.FogExp2(0xdbeafe, 0.015);
 
-        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
-        
+        const initialSize = getViewportSize();
+        const camera = new THREE.PerspectiveCamera(45, initialSize.w / initialSize.h, 0.1, 100);
+
         function updateStandardCamera(angle) {
             const shakeX = (Math.random() - 0.5) * cameraShakeIntensity;
             const shakeY = (Math.random() - 0.5) * cameraShakeIntensity;
             const shakeZ = (Math.random() - 0.5) * cameraShakeIntensity;
 
-            camera.position.x = Math.sin(angle) * CAM_RADIUS + shakeX;
-            camera.position.z = Math.cos(angle) * CAM_RADIUS + shakeZ;
-            camera.position.y = CAM_HEIGHT + shakeY;
+            camera.position.x = Math.sin(angle) * CAM_RADIUS * camScaleCurrent + shakeX;
+            camera.position.z = Math.cos(angle) * CAM_RADIUS * camScaleCurrent + shakeZ;
+            camera.position.y = CAM_HEIGHT * camScaleCurrent + shakeY;
             camera.lookAt(0, 0, 0);
         }
+
+        const FIT_MARGIN = 0.94;
+        const fitProbe = new THREE.PerspectiveCamera(camera.fov, 1, 0.1, 100);
+        const fitCorner = new THREE.Vector3();
+
+        function computeFitScale(angle, aspect) {
+            const half = BOARD_SIZE * TILE_SIZE / 2 + 0.45;
+            const corners = [[-half, -half], [half, -half], [half, half], [-half, half]];
+            fitProbe.aspect = aspect;
+            fitProbe.updateProjectionMatrix();
+
+            let scale = 1;
+            for (let i = 0; i < 8; i++) {
+                fitProbe.position.set(
+                    Math.sin(angle) * CAM_RADIUS * scale,
+                    CAM_HEIGHT * scale,
+                    Math.cos(angle) * CAM_RADIUS * scale
+                );
+                fitProbe.lookAt(0, 0, 0);
+                fitProbe.updateMatrixWorld(true);
+
+                let extent = 0;
+                for (const [x, z] of corners) {
+                    fitCorner.set(x, 0, z).project(fitProbe);
+                    extent = Math.max(extent, Math.abs(fitCorner.x), Math.abs(fitCorner.y));
+                }
+
+                const need = extent / FIT_MARGIN;
+                if (i === 0 && need <= 1) return 1;
+                if (Math.abs(need - 1) < 0.004) break;
+                scale *= need;
+            }
+            return Math.max(scale, 1);
+        }
+
+        function refreshCameraFit(snap) {
+            const size = getViewportSize();
+            const aspect = size.w / size.h;
+            camScaleGame = computeFitScale(0, aspect);
+            camScaleMenu = computeFitScale(Math.PI / 4, aspect);
+            if (snap) camScaleCurrent = (gameMode === 'menu') ? camScaleMenu : camScaleGame;
+        }
+        refreshCameraFit(true);
         updateStandardCamera(currentCamAngle);
 
         const renderer = new THREE.WebGLRenderer({ antialias: true });
-        renderer.setSize(window.innerWidth, window.innerHeight);
         renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.setSize(initialSize.w, initialSize.h, false);
         renderer.shadowMap.enabled = true;
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -807,13 +1536,13 @@
         const matLightTile = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 });
         const matDarkTile = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.45 });
         const matFrame = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 });
-        
+
         const matGoalWhite = new THREE.MeshStandardMaterial({ color: 0x2563eb, emissive: 0x3b82f6, emissiveIntensity: 0.25 });
         const matGoalBlack = new THREE.MeshStandardMaterial({ color: 0xdc2626, emissive: 0xef4444, emissiveIntensity: 0.25 });
 
-        const matValidMove = new THREE.MeshStandardMaterial({ 
-            color: 0x22c55e, 
-            emissive: 0x16a34a, 
+        const matValidMove = new THREE.MeshStandardMaterial({
+            color: 0x22c55e,
+            emissive: 0x16a34a,
             emissiveIntensity: 0.45,
             transparent: true,
             opacity: 0.9
@@ -887,14 +1616,14 @@
             const radius = TILE_SIZE * 0.36;
             const height = 0.28;
             const geo = new THREE.CylinderGeometry(radius * 0.92, radius, height, 32);
-            
+
             let mat;
             if (pieceData.player === 'white') {
-                mat = pieceData.type === 'king' 
+                mat = pieceData.type === 'king'
                     ? new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.18, metalness: 0.25 })
                     : new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2, metalness: 0.1 });
             } else {
-                mat = pieceData.type === 'king' 
+                mat = pieceData.type === 'king'
                     ? new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.18, metalness: 0.25 })
                     : new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.3, metalness: 0.25 });
             }
@@ -929,7 +1658,7 @@
             targetDirIntensity = 1.35;
             clearWeatherVisuals();
             weatherBanner.classList.remove('show');
-            stopAllBgs();
+            stopWeatherBgs();
             stopWarningBeepLoop();
         }
 
@@ -939,16 +1668,12 @@
             weatherBanner.classList.add('show');
         }
 
-        // --- SINKRONISASI CUACA ONLINE & LOKAL ---
+        // --- LOCAL DISASTER MODE WEATHER EVENT LOGIC ---
         function triggerWeatherPhase1() {
-            if (playType === 'online' && !isHost) return; // Guest menunggu data dari Host
+            if (!disasterModeActive || playType !== 'local') return;
 
             const types = ['thunderstorm', 'earthquake', 'eruption'];
             const chosen = types[Math.floor(Math.random() * types.length)];
-
-            if (playType === 'online' && isHost) {
-                sendNetworkData({ type: 'WEATHER_PHASE1', weatherType: chosen });
-            }
             applyWeatherPhase1(chosen);
         }
 
@@ -959,9 +1684,10 @@
             weatherState.dangerTiles = [];
 
             clearWeatherVisuals();
-            playBgs(chosen);
+            playWeatherBgs(chosen);
 
             if (chosen === 'thunderstorm') {
+                lightningTimer = 2.5 + Math.random() * 2.0;
                 targetSkyColor.copy(SKY_THUNDER);
                 targetFogDensity = 0.032;
                 targetHemiIntensity = 0.45;
@@ -980,7 +1706,7 @@
                 rainSystem = new THREE.Points(rainGeo, rainMat);
                 weatherGroup.add(rainSystem);
 
-                showBanner('⚡ BADAI PETIR! (Fase 1: Awan Gelap & Hujan)', '#38bdf8');
+                showBanner('THUNDERSTORM · Phase 1: Dark Clouds & Rain', '#38bdf8');
             } else if (chosen === 'earthquake') {
                 targetSkyColor.copy(SKY_EARTHQUAKE);
                 targetFogDensity = 0.028;
@@ -1003,7 +1729,7 @@
                 rainSystem.userData = { isSand: true };
                 weatherGroup.add(rainSystem);
 
-                showBanner('🏜️ GEMPA BUMI! (Fase 1: Badai Padang Pasir)', '#f59e0b');
+                showBanner('EARTHQUAKE · Phase 1: Sandstorm Tremors', '#f59e0b');
             } else if (chosen === 'eruption') {
                 targetSkyColor.copy(SKY_ERUPTION);
                 targetFogDensity = 0.03;
@@ -1031,12 +1757,12 @@
                     weatherGroup.add(crackMesh);
                 }
 
-                showBanner('🌋 ERUPSI MAGMA! (Fase 1: Retakan Lava Alami Muncul)', '#ef4444');
+                showBanner('MAGMA ERUPTION · Phase 1: Lava Fissures Appearing', '#ef4444');
             }
         }
 
         function triggerWeatherPhase2() {
-            if (playType === 'online' && !isHost) return; // Guest menunggu daftar petak dari Host
+            if (!disasterModeActive || playType !== 'local') return;
 
             const dangerCount = 8 + Math.floor(Math.random() * 9);
             const allCoords = [];
@@ -1052,10 +1778,6 @@
             }
 
             const chosenTiles = allCoords.slice(0, dangerCount);
-
-            if (playType === 'online' && isHost) {
-                sendNetworkData({ type: 'WEATHER_PHASE2', dangerTiles: chosenTiles });
-            }
             applyWeatherPhase2(chosenTiles);
         }
 
@@ -1065,13 +1787,13 @@
             weatherState.dangerTiles = dangerTiles;
 
             let warnColor = 0x38bdf8;
-            let bannerMsg = '⚡ PERINGATAN PETIR! Hindari Petak Menyala!';
+            let bannerMsg = 'LIGHTNING WARNING · Avoid Glowing Tiles';
             if (weatherState.type === 'earthquake') {
                 warnColor = 0xf59e0b;
-                bannerMsg = '🪨 PERINGATAN BATU JATUH! Hindari Petak Menyala!';
+                bannerMsg = 'FALLING BOULDERS WARNING · Avoid Glowing Tiles';
             } else if (weatherState.type === 'eruption') {
                 warnColor = 0xef4444;
-                bannerMsg = '🔥 PERINGATAN SEMBURAN LAVA! Hindari Petak Menyala!';
+                bannerMsg = 'LAVA GEYSER WARNING · Avoid Glowing Tiles';
             }
 
             const warnGeo = new THREE.PlaneGeometry(TILE_SIZE * 0.9, TILE_SIZE * 0.9);
@@ -1090,16 +1812,7 @@
         }
 
         async function executeWeatherHazard() {
-            if (playType === 'online') {
-                if (isHost) {
-                    sendNetworkData({ type: 'WEATHER_EXECUTE', dangerTiles: weatherState.dangerTiles });
-                    await runWeatherHazardVisualsAndDamage(weatherState.dangerTiles);
-                } else {
-                    await new Promise(resolve => { pendingHazardResolve = resolve; });
-                }
-            } else {
-                await runWeatherHazardVisualsAndDamage(weatherState.dangerTiles);
-            }
+            await runWeatherHazardVisualsAndDamage(weatherState.dangerTiles);
         }
 
         async function runWeatherHazardVisualsAndDamage(targetsList) {
@@ -1182,11 +1895,11 @@
             updatePlayerProfiles();
 
             if (pawnHit + kingHit > 0) {
-                let msg = `💫 ${pawnHit} Pion Terkena Bencana, Stun & Kehilangan 1 Nyawa!`;
+                let msg = `${pawnHit} Pawn(s) Hit, Stunned & Lost 1 HP`;
                 if (kingHit > 0) {
                     msg = pawnHit > 0
-                        ? `💫 ${pawnHit} Pion Kehilangan 1 Nyawa & ${kingHit} Raja Terkena Stun!`
-                        : `💫 ${kingHit} Raja Terkena Stun!`;
+                        ? `${pawnHit} Pawn(s) Lost 1 HP & ${kingHit} King(s) Stunned`
+                        : `${kingHit} King(s) Stunned`;
                 }
                 showBanner(msg, '#facc15');
                 await new Promise(r => setTimeout(r, 1100));
@@ -1466,8 +2179,8 @@
                 }
             }
 
-            countP1.innerText = `Pion: ${whitePawns}`;
-            countP2.innerText = `Pion: ${blackPawns}`;
+            countP1.innerText = `Pawns: ${whitePawns}`;
+            countP2.innerText = `Pawns: ${blackPawns}`;
 
             if (!gameOver && gameMode === 'playing') {
                 if (currentTurn === 'white') {
@@ -1489,13 +2202,13 @@
             overrideCamera = false;
             winnerOverlay.classList.remove('show');
             resetWeatherToNormal();
+            playMatchBgs();
             clearBoardPieces();
 
             boardState = Array(BOARD_SIZE).fill(null).map(() => Array(BOARD_SIZE).fill(null));
             currentTurn = 'white';
             gameOver = false;
 
-            // Atur sudut kamera sesuai mode
             if (playType === 'online') {
                 targetCamAngle = myOnlineColor === 'white' ? 0 : Math.PI;
             } else {
@@ -1504,9 +2217,10 @@
 
             cardP1.classList.remove('active-turn');
             cardP2.classList.remove('active-turn');
-            countP1.innerText = 'Pion: 0';
-            countP2.innerText = 'Pion: 0';
+            countP1.innerText = 'Pawns: 0';
+            countP2.innerText = 'Pawns: 0';
 
+            // Formasi 8 pion per pemain + 1 King
             const pawnWaves = [
                 [
                     { r: 8, c: 1, player: 'white' }, { r: 8, c: 7, player: 'white' },
@@ -1515,6 +2229,10 @@
                 [
                     { r: 7, c: 0, player: 'white' }, { r: 7, c: 8, player: 'white' },
                     { r: 1, c: 0, player: 'black' }, { r: 1, c: 8, player: 'black' }
+                ],
+                [
+                    { r: 7, c: 2, player: 'white' }, { r: 7, c: 6, player: 'white' },
+                    { r: 1, c: 2, player: 'black' }, { r: 1, c: 6, player: 'black' }
                 ],
                 [
                     { r: 8, c: 0, player: 'white' }, { r: 8, c: 8, player: 'white' },
@@ -1545,7 +2263,7 @@
                 });
 
                 updatePlayerProfiles();
-                await new Promise(r => setTimeout(r, 150));
+                await new Promise(r => setTimeout(r, 140));
             }
 
             await new Promise(r => setTimeout(r, 240));
@@ -1671,6 +2389,11 @@
             return r >= 0 && r < BOARD_SIZE && c >= 0 && c < BOARD_SIZE;
         }
 
+        function getVirtualPieceAt(checkR, checkC, originR, originC) {
+            if (checkR === originR && checkC === originC) return null;
+            return boardState[checkR][checkC];
+        }
+
         function calculateValidMoves(r, c) {
             const piece = boardState[r][c];
             if (!piece || piece.stunned) return [];
@@ -1683,7 +2406,7 @@
                     const nr = r + d.dr;
                     const nc = c + d.dc;
                     if (isInBounds(nr, nc) && boardState[nr][nc] === null) {
-                        moves.push({ r: nr, c: nc, path: [{ r: nr, c: nc }] });
+                        moves.push({ r: nr, c: nc, path: [{ r: nr, c: nc, isDoubleJump: false }] });
                     }
                 }
             } else if (piece.type === 'king') {
@@ -1695,6 +2418,7 @@
                     const curr = queue.shift();
 
                     for (let d of directions) {
+                        // 1. Lompatan standar melewati 1 bidak (milik sendiri atau lawan)
                         const midR = curr.r + d.dr;
                         const midC = curr.c + d.dc;
                         const jumpR = curr.r + (d.dr * 2);
@@ -1702,14 +2426,44 @@
 
                         if (isInBounds(jumpR, jumpC)) {
                             const jumpKey = `${jumpR},${jumpC}`;
-                            const hasPieceToJump = boardState[midR][midC] !== null && !(midR === r && midC === c);
-                            const isLandingEmpty = boardState[jumpR][jumpC] === null;
+                            const midPiece = getVirtualPieceAt(midR, midC, r, c);
+                            const landingPiece = getVirtualPieceAt(jumpR, jumpC, r, c);
 
-                            if (hasPieceToJump && isLandingEmpty && !visited.has(jumpKey)) {
+                            if (midPiece !== null && landingPiece === null && !visited.has(jumpKey)) {
                                 visited.add(jumpKey);
-                                const newPath = [...curr.path, { r: jumpR, c: jumpC }];
+                                const newPath = [...curr.path, { r: jumpR, c: jumpC, isDoubleJump: false }];
                                 moves.push({ r: jumpR, c: jumpC, path: newPath });
                                 queue.push({ r: jumpR, c: jumpC, path: newPath });
+                            }
+                        }
+
+                        // 2. Double Jump melewati 2 pion milik sendiri secara berurutan ke petak kosong
+                        const firstR = curr.r + d.dr;
+                        const firstC = curr.c + d.dc;
+                        const secondR = curr.r + (d.dr * 2);
+                        const secondC = curr.c + (d.dc * 2);
+                        const doubleJumpR = curr.r + (d.dr * 3);
+                        const doubleJumpC = curr.c + (d.dc * 3);
+
+                        if (isInBounds(doubleJumpR, doubleJumpC)) {
+                            const doubleJumpKey = `${doubleJumpR},${doubleJumpC}`;
+                            const firstPiece = getVirtualPieceAt(firstR, firstC, r, c);
+                            const secondPiece = getVirtualPieceAt(secondR, secondC, r, c);
+                            const doubleLandingPiece = getVirtualPieceAt(doubleJumpR, doubleJumpC, r, c);
+
+                            const bothFriendlyPawns =
+                                firstPiece !== null &&
+                                secondPiece !== null &&
+                                firstPiece.type === 'pawn' &&
+                                secondPiece.type === 'pawn' &&
+                                firstPiece.player === piece.player &&
+                                secondPiece.player === piece.player;
+
+                            if (bothFriendlyPawns && doubleLandingPiece === null && !visited.has(doubleJumpKey)) {
+                                visited.add(doubleJumpKey);
+                                const newPath = [...curr.path, { r: doubleJumpR, c: doubleJumpC, isDoubleJump: true }];
+                                moves.push({ r: doubleJumpR, c: doubleJumpC, path: newPath });
+                                queue.push({ r: doubleJumpR, c: doubleJumpC, path: newPath });
                             }
                         }
                     }
@@ -1781,8 +2535,8 @@
                 function orbitTick(now) {
                     const t = Math.min((now - orbitStart) / orbitDuration, 1);
                     const ease = 1 - Math.pow(1 - t, 3);
-                    const currentRadius = THREE.MathUtils.lerp(CAM_RADIUS, 3.6, ease);
-                    const currentHeight = THREE.MathUtils.lerp(CAM_HEIGHT, 2.8, ease);
+                    const currentRadius = THREE.MathUtils.lerp(CAM_RADIUS * camScaleCurrent, 3.6, ease);
+                    const currentHeight = THREE.MathUtils.lerp(CAM_HEIGHT * camScaleCurrent, 2.8, ease);
                     const currentAngle = startOrbitAngle + ease * Math.PI * 1.45;
 
                     camera.position.x = loserKingPos.x + Math.sin(currentAngle) * currentRadius;
@@ -1826,61 +2580,57 @@
 
             await new Promise(r => setTimeout(r, 350));
             if (playType === 'online') {
-                winnerText.innerText = winnerPlayer === myOnlineColor ? 'Kamu Menang!' : 'Kamu Kalah!';
+                winnerText.innerText = winnerPlayer === myOnlineColor ? `${myUsername} Wins!` : `${opponentUsername} Wins!`;
             } else {
-                winnerText.innerText = winnerPlayer === 'white' ? 'Player 1 Menang!' : 'Player 2 Menang!';
+                winnerText.innerText = winnerPlayer === 'white' ? 'Player 1 Wins!' : 'Player 2 Wins!';
             }
             winnerOverlay.classList.add('show');
             isAnimating = false;
         }
 
- async function advanceTurnAndWeather(playerWhoJustMoved, skipCount = 0) {
-    clearStunForPlayer(playerWhoJustMoved);
+        async function advanceTurnAndWeather(playerWhoJustMoved, skipCount = 0) {
+            clearStunForPlayer(playerWhoJustMoved);
 
-    // HANYA HOST (atau Mode Lokal) yang menghitung dan memicu perubahan cuaca
-    // Guest tidak menghitung sendiri agar tidak terjadi desync
-    if (playType !== 'online' || isHost) {
-        if (weatherState.mode === 'normal') {
-            weatherState.normalMoves++;
-            if (weatherState.normalMoves >= 10) triggerWeatherPhase1();
-        } else if (weatherState.mode === 'phase1') {
-            weatherState.phaseMoves++;
-            if (weatherState.phaseMoves >= 2) triggerWeatherPhase2();
-        } else if (weatherState.mode === 'phase2') {
-            weatherState.phaseMoves++;
-            if (weatherState.phaseMoves >= 2) await executeWeatherHazard();
-        }
-    }
+            if (disasterModeActive && playType === 'local') {
+                if (weatherState.mode === 'normal') {
+                    weatherState.normalMoves++;
+                    if (weatherState.normalMoves >= 10) triggerWeatherPhase1();
+                } else if (weatherState.mode === 'phase1') {
+                    weatherState.phaseMoves++;
+                    if (weatherState.phaseMoves >= 2) triggerWeatherPhase2();
+                } else if (weatherState.mode === 'phase2') {
+                    weatherState.phaseMoves++;
+                    if (weatherState.phaseMoves >= 2) await executeWeatherHazard();
+                }
+            }
 
-    currentTurn = currentTurn === 'white' ? 'black' : 'white';
+            currentTurn = currentTurn === 'white' ? 'black' : 'white';
 
-    // Di mode lokal kamera berputar, di mode online kamera tetap menghadap sisi masing-masing
-    if (playType === 'local') {
-        targetCamAngle = currentTurn === 'white' ? 0 : Math.PI;
-        playSfx('rotate');
-    }
-    updatePlayerProfiles();
-
-    if (!gameOver && !playerHasAnyValidMove(currentTurn)) {
-        if (skipCount >= 3) {
-            gameOver = true;
-            stopAllBgs();
-            stopWarningBeepLoop();
-            weatherBanner.classList.remove('show');
+            if (playType === 'local') {
+                targetCamAngle = currentTurn === 'white' ? 0 : Math.PI;
+                playSfx('rotate');
+            }
             updatePlayerProfiles();
-            winnerText.innerText = 'Seri! Tidak Ada Langkah';
-            winnerOverlay.classList.add('show');
-            return;
+
+            if (!gameOver && !playerHasAnyValidMove(currentTurn)) {
+                if (skipCount >= 3) {
+                    gameOver = true;
+                    stopAllBgs();
+                    stopWarningBeepLoop();
+                    weatherBanner.classList.remove('show');
+                    updatePlayerProfiles();
+                    winnerText.innerText = 'Draw! No Valid Moves';
+                    winnerOverlay.classList.add('show');
+                    return;
+                }
+
+                const skippedName = currentTurn === 'white' ? 'Player 1' : 'Player 2';
+                showBanner(`${skippedName} Has No Moves · Turn Skipped`, '#facc15');
+                await new Promise(r => setTimeout(r, 1300));
+                if (weatherState.mode === 'normal') weatherBanner.classList.remove('show');
+                await advanceTurnAndWeather(currentTurn, skipCount + 1);
+            }
         }
-
-        const skippedName = currentTurn === 'white' ? 'Player 1' : 'Player 2';
-        showBanner(`💫 ${skippedName} Tidak Punya Langkah! Giliran Dilewati`, '#facc15');
-        await new Promise(r => setTimeout(r, 1300));
-        if (weatherState.mode === 'normal') weatherBanner.classList.remove('show');
-        await advanceTurnAndWeather(currentTurn, skipCount + 1);
-    }
-}
-
 
         async function animateMove3D(fromR, fromC, targetMove, isRemote = false) {
             if (!isRemote && playType === 'online') {
@@ -1897,13 +2647,15 @@
             updateMarkers3D();
 
             const baseY = 0.21;
-            const stepDuration = movingPiece.type === 'king' ? 280 : 190;
 
             for (let i = 0; i < path.length; i++) {
                 const step = path[i];
                 const startPos = mesh.position.clone();
                 const destWorld = gridToWorld(step.r, step.c);
                 const endPos = new THREE.Vector3(destWorld.x, baseY, destWorld.z);
+                const stepDuration = movingPiece.type === 'king'
+                    ? (step.isDoubleJump ? 360 : 280)
+                    : 190;
 
                 playSfx('move');
 
@@ -1919,7 +2671,7 @@
                         mesh.position.z = THREE.MathUtils.lerp(startPos.z, endPos.z, ease);
 
                         if (movingPiece.type === 'king') {
-                            const jumpHeight = 0.85;
+                            const jumpHeight = step.isDoubleJump ? 1.25 : 0.85;
                             mesh.position.y = baseY + Math.sin(t * Math.PI) * jumpHeight;
                         } else {
                             mesh.position.y = baseY;
@@ -1928,6 +2680,9 @@
                         if (t < 1) requestAnimationFrame(stepAnim);
                         else {
                             mesh.position.copy(endPos);
+                            if (step.isDoubleJump) {
+                                spawnLightDust(endPos.x, endPos.z, movingPiece.player === 'white' ? 0x3b82f6 : 0xef4444);
+                            }
                             resolve();
                         }
                     }
@@ -1964,20 +2719,23 @@
             isAnimating = false;
         }
 
-        // --- EVENT TOMBOL MENU & LOBBY ---
+        // --- MENU & LOBBY BUTTON EVENTS ---
         startLocalBtn.addEventListener('click', () => {
-            playType = 'local';
-            modeBadge.innerText = 'LOKAL';
-            nameP1.innerHTML = 'Player 1 <span class="king-badge blue">Raja Biru</span>';
-            nameP2.innerHTML = 'Player 2 <span class="king-badge red">Raja Merah</span>';
-            menuOverlay.classList.add('hidden');
-            gameHud.classList.remove('hidden');
-            startMatchSequence();
+            selectLocalMode('classic');
+            localSetupOverlay.classList.add('show');
         });
 
         openOnlineBtn.addEventListener('click', () => {
+            localSetupOverlay.classList.remove('show');
             cleanupPeer();
             lobbyOverlay.classList.add('show');
+            if (!myUsername) {
+                usernameInput.value = '';
+                setLobbyView(viewUsername);
+                setTimeout(() => usernameInput.focus(), 50);
+            } else {
+                openOnlineHub();
+            }
         });
 
         closeLobbyBtn.addEventListener('click', () => {
@@ -2007,10 +2765,12 @@
                 cleanupPeer();
                 playType = 'local';
             }
+            disasterModeActive = false;
             gameMode = 'menu';
             overrideCamera = false;
             winnerOverlay.classList.remove('show');
             resetWeatherToNormal();
+            stopAllBgs();
             clearBoardPieces();
             gameHud.classList.add('hidden');
             menuOverlay.classList.remove('hidden');
@@ -2019,18 +2779,18 @@
         menuBtn.addEventListener('click', returnToMainMenu);
         winMenuBtn.addEventListener('click', returnToMainMenu);
 
-        // --- KONTROL SENTUH / KLIK PAPAN ---
+        // --- BOARD POINTER CONTROLS ---
         const raycaster = new THREE.Raycaster();
         const pointer = new THREE.Vector2();
 
         renderer.domElement.addEventListener('pointerdown', (e) => {
             if (gameMode !== 'playing' || gameOver || isAnimating) return;
 
-            // Cegah pemain menggerakkan pion saat bukan gilirannya di mode online
             if (playType === 'online' && currentTurn !== myOnlineColor) return;
 
-            pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
-            pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+            const rect = renderer.domElement.getBoundingClientRect();
+            pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+            pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
 
             raycaster.setFromCamera(pointer, camera);
 
@@ -2075,11 +2835,16 @@
             }
         }
 
-        window.addEventListener('resize', () => {
-            camera.aspect = window.innerWidth / window.innerHeight;
+        function handleViewportChange() {
+            const size = getViewportSize();
+            camera.aspect = size.w / size.h;
             camera.updateProjectionMatrix();
-            renderer.setSize(window.innerWidth, window.innerHeight);
-        });
+            renderer.setSize(size.w, size.h, false);
+            refreshCameraFit(true);
+        }
+        window.addEventListener('resize', handleViewportChange);
+        if (typeof ResizeObserver !== 'undefined') new ResizeObserver(handleViewportChange).observe(container);
+        window.addEventListener('orientationchange', () => setTimeout(handleViewportChange, 250));
 
         const clock = new THREE.Clock();
         function animate() {
@@ -2090,7 +2855,9 @@
 
             scene.background.lerp(targetSkyColor, dt * 3.5);
             scene.fog.color.copy(scene.background);
-            scene.fog.density += (targetFogDensity - scene.fog.density) * dt * 3.5;
+            const targetCamScale = (gameMode === 'menu') ? camScaleMenu : camScaleGame;
+            camScaleCurrent += (targetCamScale - camScaleCurrent) * Math.min(1, dt * 4);
+            scene.fog.density += (targetFogDensity / camScaleCurrent - scene.fog.density) * dt * 3.5;
             hemiLight.intensity += (targetHemiIntensity - hemiLight.intensity) * dt * 3.5;
             dirLight.intensity += (targetDirIntensity - dirLight.intensity) * dt * 3.5;
 
@@ -2113,9 +2880,8 @@
             if (weatherState.type === 'thunderstorm' && weatherState.mode !== 'normal') {
                 lightningTimer -= dt;
                 if (lightningTimer <= 0) {
-                    lightningTimer = 2.2 + Math.random() * 2.8;
-                    triggerScreenFlash(0.35);
-                    playSfx('thunderStrike'); 
+                    lightningTimer = 2.4 + Math.random() * 2.6;
+                    triggerScreenFlash(0.22);
                 }
             }
 
