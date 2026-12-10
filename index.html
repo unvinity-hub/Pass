@@ -199,7 +199,6 @@
             gap: 12px;
         }
 
-        /* Panel atas mendukung gambar latar di bagian background panel */
         .mode-panel {
             --panel-bg-image: none;
             position: relative;
@@ -757,7 +756,6 @@
         <div class="local-setup-card">
             <div class="local-setup-title">Local Play</div>
 
-            <!-- 2 PANEL ATAS: CLASSIC & DISASTER MODE (MENDUKUNG GAMBAR BACKGROUND PANEL) -->
             <div class="mode-panels-top">
                 <button
                     type="button"
@@ -780,7 +778,6 @@
                 </button>
             </div>
 
-            <!-- BAGIAN BAWAH: PLAYER VS PLAYER / PLAYER VS COMPUTER (COMING SOON) -->
             <div class="matchup-section-bottom">
                 <div class="matchup-label">Select Match Type</div>
                 <div class="matchup-buttons">
@@ -907,7 +904,7 @@
     <script type="module">
         import * as THREE from 'three';
 
-        // --- LOCAL PANEL BACKGROUND IMAGES (OPSIONAL: ISI URL / DATA URI GAMBAR) ---
+        // --- LOCAL PANEL BACKGROUND IMAGES ---
         const LOCAL_PANEL_BACKGROUNDS = {
             classic: 'classic-bg.png',
             disaster: 'disaster-bg.png'
@@ -997,7 +994,6 @@
         let conn = null;
         let isHost = false;
         let myOnlineColor = 'white';
-        let pendingHazardResolve = null;
 
         let myUsername = localStorage.getItem('rajapion_username') || '';
         let opponentUsername = 'Opponent';
@@ -1009,8 +1005,8 @@
         const BOARD_OFFSET = (BOARD_SIZE - 1) * TILE_SIZE / 2;
 
         let gameMode = 'menu';
-        let selectedLocalMode = 'classic'; // 'classic' | 'disaster'
-        let disasterModeActive = false; // Hanya aktif saat Local Play memilih Disaster Mode
+        let selectedLocalMode = 'classic';
+        let disasterModeActive = false;
         let boardState = [];
         let currentTurn = 'white';
         let selectedPiece = null;
@@ -1068,7 +1064,6 @@
         const screenFlash = document.getElementById('screen-flash');
         const modeBadge = document.getElementById('mode-badge');
 
-        // Lobby Views & Controls
         const viewUsername = document.getElementById('view-username');
         const viewOnlineHub = document.getElementById('view-online-hub');
         const viewQuickMatch = document.getElementById('view-quick-match');
@@ -1158,7 +1153,6 @@
             startMatchSequence();
         });
 
-        // --- LOBBY VIEW SWITCHER ---
         function setLobbyView(viewEl) {
             [viewUsername, viewOnlineHub, viewQuickMatch, viewCreateRoom, viewJoinRoom].forEach(v => {
                 v.classList.remove('active');
@@ -1197,7 +1191,6 @@
             setTimeout(() => usernameInput.focus(), 50);
         });
 
-        // --- PEERJS ONLINE LOGIC (KHUSUS CLASSIC MODE) ---
         function generateShortCode() {
             const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
             let code = '';
@@ -1229,8 +1222,8 @@
             }
         }
 
-        function enterOnlineMatch() {
-            disasterModeActive = false; // Multiplayer hanya mode Classic
+        function enterOnlineMatch(shouldStartBoard = false) {
+            disasterModeActive = false;
             lobbyOverlay.classList.remove('show');
             menuOverlay.classList.add('hidden');
             gameHud.classList.remove('hidden');
@@ -1247,6 +1240,9 @@
                 modeBadge.innerText = 'ONLINE · CLASSIC';
                 nameP1.innerHTML = `${opponentUsername} <span class="king-badge blue">Blue King</span>`;
                 nameP2.innerHTML = `${myUsername} <span class="king-badge red">Red King</span>`;
+                if (shouldStartBoard && gameMode !== 'playing') {
+                    startMatchSequence();
+                }
             }
         }
 
@@ -1280,7 +1276,7 @@
                             enterOnlineMatch();
                         }, 1100);
                     } else {
-                        enterOnlineMatch();
+                        enterOnlineMatch(true);
                     }
                 } else if (data.type === 'HELLO_ACK') {
                     opponentUsername = data.username || 'Opponent';
@@ -1288,9 +1284,17 @@
                         qmOpponentName.innerText = opponentUsername;
                         qmOpponentName.classList.remove('searching');
                         qmStatus.innerText = 'Opponent found! Starting Classic match...';
+                        setTimeout(() => {
+                            if (!isHost && playType === 'online' && gameMode !== 'playing') {
+                                enterOnlineMatch(true);
+                            }
+                        }, 1150);
                     }
                 } else if (data.type === 'START_MATCH' || data.type === 'RESET_MATCH') {
                     disasterModeActive = false;
+                    if (!isHost && gameMode !== 'playing') {
+                        enterOnlineMatch(false);
+                    }
                     startMatchSequence();
                 } else if (data.type === 'MOVE') {
                     await animateMove3D(data.fromR, data.fromC, data.targetMove, true);
@@ -1735,7 +1739,6 @@
             weatherBanner.classList.add('show');
         }
 
-        // --- LOCAL DISASTER MODE WEATHER EVENT LOGIC ---
         function triggerWeatherPhase1() {
             if (!disasterModeActive || (playType !== 'local' && playType !== 'pvc')) return;
 
@@ -2287,7 +2290,6 @@
             countP1.innerText = 'Pawns: 0';
             countP2.innerText = 'Pawns: 0';
 
-            // Formasi 8 pion per pemain + 1 King
             const pawnWaves = [
                 [
                     { r: 8, c: 1, player: 'white' }, { r: 8, c: 7, player: 'white' },
@@ -2485,7 +2487,6 @@
                     const curr = queue.shift();
 
                     for (let d of directions) {
-                        // 1. Lompatan standar melewati 1 bidak (milik sendiri atau lawan)
                         const midR = curr.r + d.dr;
                         const midC = curr.c + d.dc;
                         const jumpR = curr.r + (d.dr * 2);
@@ -2504,7 +2505,6 @@
                             }
                         }
 
-                        // 2. Double Jump melewati 2 pion milik sendiri secara berurutan ke petak kosong
                         const firstR = curr.r + d.dr;
                         const firstC = curr.c + d.dc;
                         const secondR = curr.r + (d.dr * 2);
