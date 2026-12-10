@@ -295,19 +295,18 @@
             transform: translateY(-1px);
         }
 
-        .btn-matchup.coming-soon {
-            opacity: 0.55;
-            cursor: not-allowed;
-            background: rgba(15, 23, 42, 0.8);
-            border-style: dashed;
+        .btn-matchup.pvc:hover {
+            background: rgba(16, 185, 129, 0.45);
+            border-color: rgba(52, 211, 153, 0.65);
+            transform: translateY(-1px);
         }
 
-        .coming-soon-tag {
+        .ai-badge-tag {
             font-size: 0.68rem;
             font-weight: 800;
             letter-spacing: 0.6px;
             text-transform: uppercase;
-            color: #fbbf24;
+            color: #34d399;
         }
 
         /* --- ONLINE LOBBY & MATCHMAKING MODAL --- */
@@ -788,9 +787,9 @@
                     <button type="button" class="btn-matchup pvp" id="start-pvp-btn">
                         <span>Player vs Player</span>
                     </button>
-                    <button type="button" class="btn-matchup coming-soon" id="start-pvc-btn" disabled aria-disabled="true">
+                    <button type="button" class="btn-matchup pvc" id="start-pvc-btn">
                         <span>Player vs Computer</span>
-                        <span class="coming-soon-tag">Coming Soon</span>
+                        <span class="ai-badge-tag">Python AI</span>
                     </button>
                 </div>
             </div>
@@ -1052,6 +1051,7 @@
         const panelClassicMode = document.getElementById('panel-classic-mode');
         const panelDisasterMode = document.getElementById('panel-disaster-mode');
         const startPvpBtn = document.getElementById('start-pvp-btn');
+        const startPvcBtn = document.getElementById('start-pvc-btn');
         const closeLocalSetupBtn = document.getElementById('close-local-setup-btn');
 
         const lobbyOverlay = document.getElementById('lobby-overlay');
@@ -1140,6 +1140,18 @@
             modeBadge.innerText = disasterModeActive ? 'LOCAL · DISASTER' : 'LOCAL · CLASSIC';
             nameP1.innerHTML = 'Player 1 <span class="king-badge blue">Blue King</span>';
             nameP2.innerHTML = 'Player 2 <span class="king-badge red">Red King</span>';
+            localSetupOverlay.classList.remove('show');
+            menuOverlay.classList.add('hidden');
+            gameHud.classList.remove('hidden');
+            startMatchSequence();
+        });
+
+        startPvcBtn.addEventListener('click', () => {
+            playType = 'pvc';
+            disasterModeActive = selectedLocalMode === 'disaster';
+            modeBadge.innerText = disasterModeActive ? 'VS AI · DISASTER' : 'VS AI · CLASSIC';
+            nameP1.innerHTML = 'Player 1 <span class="king-badge blue">Blue King</span>';
+            nameP2.innerHTML = 'Computer (AI) <span class="king-badge red">Red King</span>';
             localSetupOverlay.classList.remove('show');
             menuOverlay.classList.add('hidden');
             gameHud.classList.remove('hidden');
@@ -1251,11 +1263,14 @@
                 if (data.type === 'HELLO') {
                     opponentUsername = data.username || 'Opponent';
                     if (isQuickMatchFlow) {
+                        if (isHost && conn && conn.open) {
+                            conn.send({ type: 'HELLO_ACK', username: myUsername });
+                        }
                         qmOpponentName.innerText = opponentUsername;
                         qmOpponentName.classList.remove('searching');
                         qmStatus.innerText = 'Opponent found! Starting Classic match...';
                         setTimeout(() => {
-                            if (isHost) enterOnlineMatch();
+                            if (isHost && playType === 'online') enterOnlineMatch();
                         }, 1100);
                     } else if (isHost) {
                         crOpponentName.innerText = opponentUsername;
@@ -1266,6 +1281,13 @@
                         }, 1100);
                     } else {
                         enterOnlineMatch();
+                    }
+                } else if (data.type === 'HELLO_ACK') {
+                    opponentUsername = data.username || 'Opponent';
+                    if (isQuickMatchFlow) {
+                        qmOpponentName.innerText = opponentUsername;
+                        qmOpponentName.classList.remove('searching');
+                        qmStatus.innerText = 'Opponent found! Starting Classic match...';
                     }
                 } else if (data.type === 'START_MATCH' || data.type === 'RESET_MATCH') {
                     disasterModeActive = false;
@@ -1295,6 +1317,7 @@
 
             const SLOTS = ['RAJAPION-QM-1', 'RAJAPION-QM-2', 'RAJAPION-QM-3'];
             let slotIndex = 0;
+            let activeConn = null;
 
             function tryConnectOrHostSlot() {
                 if (!isQuickMatchFlow) return;
@@ -1303,10 +1326,19 @@
                 const tempPeer = new Peer(slotId);
 
                 tempPeer.on('open', () => {
+                    if (!isQuickMatchFlow) {
+                        tempPeer.destroy();
+                        return;
+                    }
                     peer = tempPeer;
                     isHost = true;
                     qmStatus.innerText = 'Waiting for another player to Quick Join...';
                     peer.on('connection', (incomingConn) => {
+                        if (activeConn && activeConn.open) {
+                            incomingConn.on('open', () => incomingConn.close());
+                            return;
+                        }
+                        activeConn = incomingConn;
                         setupConnectionHandlers(incomingConn);
                     });
                 });
@@ -1317,23 +1349,58 @@
 
                     if (err.type === 'unavailable-id') {
                         isHost = false;
-                        peer = new Peer();
-                        peer.on('open', () => {
-                            const outgoingConn = peer.connect(slotId, { reliable: true });
+                        const clientPeer = new Peer();
+                        peer = clientPeer;
+
+                        clientPeer.on('open', () => {
+                            if (!isQuickMatchFlow || peer !== clientPeer) return;
+                            const outgoingConn = clientPeer.connect(slotId, { reliable: true });
                             let connected = false;
 
+                            const helloRetryTimer = setInterval(() => {
+                                if (!isQuickMatchFlow || peer !== clientPeer) {
+                                    clearInterval(helloRetryTimer);
+                                    return;
+                                }
+                                if (outgoingConn.open) {
+                                    outgoingConn.send({ type: 'HELLO', username: myUsername });
+                                }
+                            }, 900);
+
                             outgoingConn.on('open', () => {
+                                if (!isQuickMatchFlow || peer !== clientPeer) return;
                                 connected = true;
+                                activeConn = outgoingConn;
                                 setupConnectionHandlers(outgoingConn);
+                                outgoingConn.send({ type: 'HELLO', username: myUsername });
                             });
 
-                            setTimeout(() => {
-                                if (!connected && isQuickMatchFlow) {
-                                    peer.destroy();
+                            outgoingConn.on('close', () => {
+                                clearInterval(helloRetryTimer);
+                                if (!connected && isQuickMatchFlow && peer === clientPeer) {
+                                    clientPeer.destroy();
                                     slotIndex = (slotIndex + 1) % SLOTS.length;
                                     tryConnectOrHostSlot();
                                 }
-                            }, 2500);
+                            });
+
+                            outgoingConn.on('error', () => {
+                                clearInterval(helloRetryTimer);
+                            });
+
+                            setTimeout(() => {
+                                if (!connected && isQuickMatchFlow && peer === clientPeer) {
+                                    clearInterval(helloRetryTimer);
+                                    clientPeer.destroy();
+                                    slotIndex = (slotIndex + 1) % SLOTS.length;
+                                    tryConnectOrHostSlot();
+                                }
+                            }, 2800);
+                        });
+
+                        clientPeer.on('error', (cErr) => {
+                            if (!isQuickMatchFlow || peer !== clientPeer) return;
+                            qmStatus.innerText = 'Network error: ' + cErr.type;
                         });
                     } else {
                         qmStatus.innerText = 'Network error: ' + err.type;
@@ -1670,7 +1737,7 @@
 
         // --- LOCAL DISASTER MODE WEATHER EVENT LOGIC ---
         function triggerWeatherPhase1() {
-            if (!disasterModeActive || playType !== 'local') return;
+            if (!disasterModeActive || (playType !== 'local' && playType !== 'pvc')) return;
 
             const types = ['thunderstorm', 'earthquake', 'eruption'];
             const chosen = types[Math.floor(Math.random() * types.length)];
@@ -1762,7 +1829,7 @@
         }
 
         function triggerWeatherPhase2() {
-            if (!disasterModeActive || playType !== 'local') return;
+            if (!disasterModeActive || (playType !== 'local' && playType !== 'pvc')) return;
 
             const dangerCount = 8 + Math.floor(Math.random() * 9);
             const allCoords = [];
@@ -2581,6 +2648,8 @@
             await new Promise(r => setTimeout(r, 350));
             if (playType === 'online') {
                 winnerText.innerText = winnerPlayer === myOnlineColor ? `${myUsername} Wins!` : `${opponentUsername} Wins!`;
+            } else if (playType === 'pvc') {
+                winnerText.innerText = winnerPlayer === 'white' ? 'Player 1 Wins!' : 'Computer (AI) Wins!';
             } else {
                 winnerText.innerText = winnerPlayer === 'white' ? 'Player 1 Wins!' : 'Player 2 Wins!';
             }
@@ -2591,7 +2660,7 @@
         async function advanceTurnAndWeather(playerWhoJustMoved, skipCount = 0) {
             clearStunForPlayer(playerWhoJustMoved);
 
-            if (disasterModeActive && playType === 'local') {
+            if (disasterModeActive && (playType === 'local' || playType === 'pvc')) {
                 if (weatherState.mode === 'normal') {
                     weatherState.normalMoves++;
                     if (weatherState.normalMoves >= 10) triggerWeatherPhase1();
@@ -2624,11 +2693,73 @@
                     return;
                 }
 
-                const skippedName = currentTurn === 'white' ? 'Player 1' : 'Player 2';
+                const skippedName = currentTurn === 'white'
+                    ? 'Player 1'
+                    : (playType === 'pvc' ? 'Computer (AI)' : 'Player 2');
                 showBanner(`${skippedName} Has No Moves · Turn Skipped`, '#facc15');
                 await new Promise(r => setTimeout(r, 1300));
                 if (weatherState.mode === 'normal') weatherBanner.classList.remove('show');
                 await advanceTurnAndWeather(currentTurn, skipCount + 1);
+                return;
+            }
+
+            if (!gameOver && playType === 'pvc' && currentTurn === 'black') {
+                await triggerPythonAiTurn();
+            }
+        }
+
+        function computeFallbackAiMove() {
+            const allMoves = [];
+            for (let r = 0; r < BOARD_SIZE; r++) {
+                for (let c = 0; c < BOARD_SIZE; c++) {
+                    const p = boardState[r][c];
+                    if (p && p.player === 'black' && !p.stunned) {
+                        const moves = calculateValidMoves(r, c);
+                        for (const m of moves) {
+                            allMoves.push({ fromR: r, fromC: c, targetMove: m, isKing: p.type === 'king' });
+                        }
+                    }
+                }
+            }
+            if (allMoves.length === 0) return null;
+            allMoves.sort((a, b) => (b.isKing - a.isKing) || (b.targetMove.r - a.targetMove.r));
+            return allMoves[0];
+        }
+
+        async function triggerPythonAiTurn() {
+            isAnimating = true;
+            nameP2.innerHTML = 'Computer (AI) <span class="king-badge red">Thinking...</span>';
+
+            let chosen = null;
+            try {
+                const res = await fetch('/api/ai-move', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        boardState,
+                        dangerTiles: weatherState.dangerTiles,
+                        difficulty: 'normal'
+                    })
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    chosen = data.move;
+                }
+            } catch (err) {
+                console.warn('Python AI server tidak terjangkau, menggunakan fallback lokal:', err);
+            }
+
+            nameP2.innerHTML = 'Computer (AI) <span class="king-badge red">Red King</span>';
+
+            if (!chosen) {
+                await new Promise(r => setTimeout(r, 600));
+                chosen = computeFallbackAiMove();
+            }
+
+            if (chosen && !gameOver && currentTurn === 'black') {
+                await animateMove3D(chosen.fromR, chosen.fromC, chosen.targetMove, true);
+            } else {
+                isAnimating = false;
             }
         }
 
@@ -2787,6 +2918,7 @@
             if (gameMode !== 'playing' || gameOver || isAnimating) return;
 
             if (playType === 'online' && currentTurn !== myOnlineColor) return;
+            if (playType === 'pvc' && currentTurn !== 'white') return;
 
             const rect = renderer.domElement.getBoundingClientRect();
             pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
